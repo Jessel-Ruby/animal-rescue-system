@@ -1,41 +1,55 @@
-@'
 # Centralised Animal Rescue & Foster Home Management System
 
-A web-based animal rescue and foster home management system for maintaining centralised animal records, rescue requests, medical history, vaccinations, foster placements and adoption records.
+A web app for one foster-home organisation in Mangaluru. It keeps animal records, rescue requests, medical history, vaccinations, foster placements and adoptions in one database.
 
-## Project Overview
+## Users
+- **Public reporters:** submit rescue requests and track their status.
+- **Adopters:** browse available animals and apply to adopt.
+- **Employees:** verify requests and manage animal, foster, vaccination and adoption records.
+## Tech stack
+React + Vite, Tailwind CSS, React Router, Supabase (PostgreSQL, Auth, Storage), GitHub, Vercel.
 
-The system is designed for one foster-home organisation with one or more foster units.
+## Setup (about 10 minutes)
+1. Node.js 22.12 or newer, or 20.19 or newer.
 
-### Main Users
-- **Public reporters:** Submit rescue requests and track their status.
-- **Adopters:** Browse available animals and submit adoption requests.
-- **Employees:** Verify rescue requests and manage animal, foster, vaccination and adoption records.
-- **Veterinarians:** Add and review medical records.
+2. Clone and install:
+   ```bash
+   git clone https://github.com/Jessel-Ruby/animal-rescue-system.git
+   cd animal-rescue-system
+   npm install
+   ```
+3. Create a file named `.env.local` in the project root (same level as `package.json`):
+   ```
+   VITE_SUPABASE_URL=ask-member-1
+   VITE_SUPABASE_ANON_KEY=ask-member-1
+   ```
+   Never commit this file. Never use the service_role key.
+4. Run `npm run dev` and open `http://localhost:5173/health`. You should see the database time.
 
-## Technology Stack
+## Folder owners
+| Path | Owner |
+|---|---|
+| `src/main.jsx`, `src/App.jsx`, `src/lib/`, `src/context/`, `src/components/`, `src/pages/Health.jsx`, `src/pages/staff/Login.jsx`, `vite.config.js`, `README.md` | Member 1 |
+| `supabase/`, `docs/` (ER, schema, dictionary) | Member 2 |
+| `ReportAnimal`, `TrackRequest`, `staff/Requests`, `staff/Animals`, `staff/AnimalProfile` | Member 3 |
+| `staff/Medical`, `staff/Vaccinations`, `staff/Foster` | Member 4 |
+| `Home`, `Adopt`, `staff/Adoptions`, `staff/Dashboard`, `tests/` | Member 5 |
 
-- Frontend: React + Vite
-- Styling: Tailwind CSS
-- Database: Supabase PostgreSQL
-- Database connection: Supabase JavaScript Client
-- Routing: React Router
-- Version control: Git and GitHub
-- Deployment: Vercel
+## Rules
+- Use only `src/lib/supabaseClient.js` to talk to the database.
+- Column names must match `supabase/schema.sql` exactly.
+- Read `docs/database-integration.md` before calling any function.
+- Dates are `YYYY-MM-DD`. Always show the database `error.message`.
+- Only Member 1 adds routes to `App.jsx`.
 
-## Prerequisites
-
-Install the following before starting:
-
-- Node.js (LTS recommended)
-- npm
-- Git
-- Visual Studio Code
-
-## Setup Instructions
-
-### 1. Clone the repository
-
+## Daily workflow
 ```bash
-git clone https://github.com/Jessel-Ruby/animal-rescue-system.git
-cd animal-rescue-system
+git checkout main
+git pull
+git checkout -b m3-report-form      # format: member-feature
+# edit only your own files, then:
+git add <your files>
+git commit -m "Describe what works"
+git push -u origin m3-report-form
+```
+Open a pull request on GitHub; Member 1 merges it.
