@@ -34,3 +34,17 @@
 - **Expected:** Application submitted successfully.
 - **Actual:** Application submitted successfully! Application ID: 7
 - **Status:** PASS
+
+## T5-06: Staff dashboard display
+
+- **Input:** Open `/staff/dashboard` after staff login.
+- **Expected:** Dashboard displays animal summary cards, pending request counts, foster home occupancy and vaccination alerts.
+- **Actual:** Dashboard loaded successfully. All summary cards, foster occupancy records and vaccination alerts were displayed.
+- **Status:** PASS
+
+## T5-07: Staff adoption requests display
+
+- **Input:** Open `/staff/adoptions` after staff login.
+- **Expected:** Pending adoption requests display animal and adopter details with Approve/Reject buttons. Completed adoptions display adoption and follow-up details.
+- **Actual:** Five pending adoption requests and one completed adoption were displayed correctly.
+- **Status:** PASS
