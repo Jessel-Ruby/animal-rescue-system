@@ -4,7 +4,10 @@ import { formatAnimalId, parseAnimalId } from '../../lib/ids'
 
 export default function Medical() {
   const today = new Date().toISOString().slice(0, 10)
-  const [animalText, setAnimalText] = useState('')
+ const [animalText, setAnimalText] = useState(
+  () => new URLSearchParams(window.location.search)
+    .get('animal') || ''
+)
   const [animal, setAnimal] = useState(null)
   const [records, setRecords] = useState([])
   const [vets, setVets] = useState([])
