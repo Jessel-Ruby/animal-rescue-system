@@ -114,8 +114,18 @@ export default function Home() {
   return (
     <div className="space-y-12 pb-12">
       {/* A. Hero section */}
-      <section className="bg-emerald-800 text-white py-14 px-6">
-        <div className="max-w-5xl mx-auto text-center space-y-5">
+      <section className="relative overflow-hidden bg-emerald-950 text-white py-16 px-6">
+        <img
+          src={siteInfo.heroBanner}
+          alt=""
+          aria-hidden="true"
+          className="absolute inset-0 w-full h-full object-cover opacity-35"
+        />
+        <div
+          aria-hidden="true"
+          className="absolute inset-0 bg-gradient-to-b from-emerald-950/75 via-emerald-900/70 to-emerald-950/85"
+        />
+        <div className="relative z-10 max-w-5xl mx-auto text-center space-y-5">
           <p className="text-xs uppercase tracking-widest text-emerald-200 font-semibold">
             {siteInfo.city} Community Animal Care
           </p>

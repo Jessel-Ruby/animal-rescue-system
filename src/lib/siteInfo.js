@@ -2,6 +2,7 @@ export const siteInfo = {
   name: 'Mangaluru Animal Rescue & Foster Home',
   shortName: 'Animal Rescue',
   city: 'Mangaluru',
+  heroBanner: '/hero-banner.jpg',
   tagline:
     'Rescuing injured and abandoned animals in Mangaluru, providing veterinary care, safe foster placements, and loving forever homes.',
   upi: {
