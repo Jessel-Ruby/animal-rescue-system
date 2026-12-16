@@ -38,6 +38,9 @@ export default function Requests() {
   }, [filter, reload])
 
   async function setStatus(id, status) {
+    if (status === 'rejected' && !window.confirm(`Reject ${formatRequestId(id)}?`)) {
+      return
+    }
     setError('')
     const changes = { status }
     if (status === 'verified' || status === 'rejected') {

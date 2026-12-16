@@ -80,37 +80,17 @@ export default function Animals() {
 
     const req = eligible.find((r) => String(r.request_id) === form.request_id)
 
-    const { data, error } = await supabase
-      .from('animals')
-      .insert({
-        request_id: req ? req.request_id : null,
-        name: form.name.trim() || null,
-        sex: form.sex,
-        species: form.species.trim(),
-        breed: form.breed.trim() || null,
-        photo_url: req ? req.photo_url : null,
-      })
-      .select()
-      .single()
+    const { data: newId, error } = await supabase.rpc('register_animal', {
+      p_request_id: req ? req.request_id : null,
+      p_name: form.name,
+      p_sex: form.sex,
+      p_species: form.species,
+      p_breed: form.breed,
+    })
 
     if (error) return setFormError(error.message)
 
-    // Option A: mark the originating request as rescued in a second call
-    if (req) {
-      const { error: updErr } = await supabase
-        .from('rescue_requests')
-        .update({ status: 'rescued' })
-        .eq('request_id', req.request_id)
-
-      if (updErr) {
-        setFormError(`${formatAnimalId(data.animal_id)} created, but request status update failed: ${updErr.message}`)
-        setForm({ request_id: '', name: '', sex: 'U', species: '', breed: '' })
-        setReload((n) => n + 1)
-        return
-      }
-    }
-
-    setFormMsg(`${formatAnimalId(data.animal_id)} created.`)
+    setFormMsg(`${formatAnimalId(newId)} created.`)
     setForm({ request_id: '', name: '', sex: 'U', species: '', breed: '' })
     setReload((n) => n + 1)
   }
