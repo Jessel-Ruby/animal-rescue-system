@@ -9,6 +9,11 @@ import Health from './pages/Health'
 import ReportAnimal from './pages/ReportAnimal'
 import TrackRequest from './pages/TrackRequest'
 import Adopt from './pages/Adopt'
+import AdoptionStatus from './pages/AdoptionStatus'
+import GetInvolved from './pages/GetInvolved'
+import Volunteer from './pages/Volunteer'
+import BecomeFoster from './pages/BecomeFoster'
+import Sponsor from './pages/Sponsor'
 
 import Login from './pages/staff/Login'
 import Dashboard from './pages/staff/Dashboard'
@@ -35,6 +40,11 @@ function App() {
         <Route path="/report" element={<ReportAnimal />} />
         <Route path="/track" element={<TrackRequest />} />
         <Route path="/adopt" element={<Adopt />} />
+        <Route path="/adoption-status" element={<AdoptionStatus />} />
+        <Route path="/get-involved" element={<GetInvolved />} />
+        <Route path="/volunteer" element={<Volunteer />} />
+        <Route path="/become-foster" element={<BecomeFoster />} />
+        <Route path="/sponsor" element={<Sponsor />} />
 
         <Route path="/staff/login" element={<Login />} />
         <Route path="/staff/dashboard" element={staff(<Dashboard />)} />
