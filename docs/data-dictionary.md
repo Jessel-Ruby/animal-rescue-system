@@ -1,7 +1,6 @@
-
 # Data Dictionary
 
-The data dictionary describes the columns, data types, constraints and meanings of all 13 tables in the Centralised Animal Rescue and NGO Management System.
+The data dictionary describes the columns, data types, constraints and meanings of all 16 tables in the Animal Rescue and Foster Home Management System.
 
 ## 1. foster_home
 
@@ -19,7 +18,7 @@ The data dictionary describes the columns, data types, constraints and meanings 
 | emp_id | INT | Primary Key, Identity | Unique employee ID |
 | foster_id | INT | Foreign Key, ON DELETE SET NULL | Foster home associated with the employee |
 | name | VARCHAR(100) | NOT NULL | Employee name |
-| role | VARCHAR(20) | NOT NULL, CHECK | Employee role: admin, staff or volunteer |
+| role | VARCHAR(20) | NOT NULL, CHECK | Employee role: admin, staff, volunteer or foster |
 | email | VARCHAR(120) | UNIQUE | Employee email address |
 
 ## 3. vet
@@ -132,6 +131,48 @@ The data dictionary describes the columns, data types, constraints and meanings 
 | adoption_req_id | INT | NOT NULL, UNIQUE, Foreign Key, ON DELETE RESTRICT | Approved adoption request |
 | adoption_date | DATE | NOT NULL, DEFAULT CURRENT_DATE | Date the adoption was completed |
 | follow_up_date | DATE | CHECK | Scheduled follow-up date |
+| alumni_consent | BOOLEAN | NOT NULL, DEFAULT FALSE | Indicates whether the adopted animal can be displayed in the public alumni section |
+
+## 14. signup_requests
+
+| Column | Data Type | Constraints | Meaning |
+|---|---|---|---|
+| signup_id | Verify from SQL | Primary Key, Identity | Unique signup request ID |
+| kind | Verify from SQL | NOT NULL, CHECK | Type of enquiry: volunteer or foster_parent |
+| name | Verify from SQL | NOT NULL | Name of the applicant |
+| phone | Verify from SQL | NOT NULL | Applicant's phone number |
+| email | Verify from SQL | — | Applicant's email address |
+| message | Verify from SQL | — | Additional information provided by the applicant |
+| status | Verify from SQL | NOT NULL, DEFAULT, CHECK | Request status: pending, contacted, approved or rejected |
+| reviewed_by | Verify from SQL | Foreign Key, ON DELETE SET NULL | Employee who reviewed the signup request |
+| created_at | Verify from SQL | NOT NULL, DEFAULT NOW() | Date and time the signup request was created |
+
+## 15. sponsorships
+
+| Column | Data Type | Constraints | Meaning |
+|---|---|---|---|
+| sponsorship_id | Verify from SQL | Primary Key, Identity | Unique sponsorship record ID |
+| animal_id | Verify from SQL | Foreign Key | Animal receiving sponsorship |
+| sponsor_name | Verify from SQL | NOT NULL | Name of the sponsor |
+| sponsor_phone | Verify from SQL | NOT NULL | Sponsor's contact number |
+| amount_inr | Verify from SQL | NOT NULL, CHECK > 0 | Sponsorship amount in Indian rupees |
+| frequency | Verify from SQL | NOT NULL, CHECK | Sponsorship frequency: one_time or monthly |
+| status | Verify from SQL | NOT NULL, DEFAULT, CHECK | Sponsorship status: pledged, confirmed or cancelled |
+| confirmed_by | Verify from SQL | Foreign Key, ON DELETE SET NULL | Employee who confirmed the sponsorship |
+| created_at | Verify from SQL | NOT NULL, DEFAULT NOW() | Date and time the sponsorship was created |
+
+## 16. messages
+
+| Column | Data Type | Constraints | Meaning |
+|---|---|---|---|
+| message_id | Verify from SQL | Primary Key, Identity | Unique message ID |
+| from_foster_id | Verify from SQL | NOT NULL, Foreign Key | Foster home from which the message is sent |
+| to_foster_id | Verify from SQL | NOT NULL, Foreign Key | Foster home receiving the message |
+| sent_by | Verify from SQL | NOT NULL, Foreign Key | Employee who sent the message |
+| animal_id | Verify from SQL | Foreign Key, NULL allowed | Animal associated with the message, if any |
+| body | Verify from SQL | NOT NULL | Message content |
+| created_at | Verify from SQL | NOT NULL, DEFAULT NOW() | Date and time the message was sent |
+| read_at | Verify from SQL | NULL allowed | Date and time the message was marked as read |
 
 ## Important Notes
 
@@ -145,3 +186,6 @@ The data dictionary describes the columns, data types, constraints and meanings 
 8. ON DELETE RESTRICT prevents deletion when dependent records exist.
 9. DEFAULT values automatically provide values when none are supplied.
 10. The `next_due_date` and `current_count` values are maintained using database triggers.
+11. The `foster` employee role is separate from the `admin`, `staff` and `volunteer` roles and has restricted access.
+12. Supabase Auth manages login credentials. The application does not store a `password_hash` column in the employee table.
+13. The `from_foster_id` and `to_foster_id` columns in `messages` refer to foster-home IDs, while `sent_by` refers to an employee ID.
