@@ -1,9 +1,8 @@
-
 # Database Normalisation
 
 Normalisation is the process of organising data into related tables to reduce data redundancy, prevent insertion, update and deletion anomalies, and maintain data consistency.
 
-The Centralised Animal Rescue and NGO Management System follows the principles of First Normal Form (1NF), Second Normal Form (2NF) and Third Normal Form (3NF).
+The Animal Rescue and Foster Home Management System follows the principles of First Normal Form (1NF), Second Normal Form (2NF) and Third Normal Form (3NF).
 
 ## 1. First Normal Form (1NF)
 
@@ -18,6 +17,9 @@ A table is in First Normal Form when:
 - Every vaccination dose is stored as a separate row in `vaccination_records`.
 - Each foster placement is stored as a separate row in `foster_history`.
 - Medical treatments are stored as individual records in `medical_records`.
+- Each volunteer or foster-parent application is stored as a separate row in `signup_requests`.
+- Each sponsorship pledge is stored as a separate row in `sponsorships`.
+- Each message exchanged between foster homes is stored as an individual row in `messages`.
 
 Therefore, the tables store individual values rather than multiple records in a single field.
 
@@ -33,6 +35,7 @@ A table is in Second Normal Form when:
 - Every table has a single-column primary key.
 - Non-key attributes depend on the primary key of their respective table.
 - The UNIQUE constraint on `(adopter_id, animal_id)` in `adoption_requests` prevents duplicate applications by the same adopter for the same animal.
+- The new tables use their own identity-generated primary keys (`signup_id`, `sponsorship_id` and `message_id`).
 
 Therefore, the design avoids partial dependencies.
 
@@ -49,8 +52,13 @@ A table is in Third Normal Form when:
 - Reporter details are stored separately in the `reporter` table.
 - Foster home details are stored separately in the `foster_home` table.
 - Adopter details are stored separately in the `adopter` table.
+- Volunteer and foster-parent application details are stored in `signup_requests`, separately from employee records.
+- Sponsorship information is stored in `sponsorships`, while animal details remain in the `animals` table.
+- Messages are stored in `messages`, with foreign keys referring to the sending and receiving foster homes and the employee who sent the message.
 
-Other tables refer to these records using foreign keys.
+The `messages` table does not store a separate sender-role attribute. The employee's role is maintained in the `employee` table and can be obtained through its relationship with `sent_by`. This avoids unnecessarily duplicating role information.
+
+Other tables refer to related records using foreign keys.
 
 This reduces duplication and makes updating information easier.
 
