@@ -2,6 +2,7 @@
 import { Routes, Route } from 'react-router-dom'
 
 import Navbar from './components/Navbar'
+import Footer from './components/Footer'
 import ProtectedRoute from './components/ProtectedRoute'
 import ComingSoon from './components/ComingSoon'
 
@@ -44,53 +45,57 @@ function App() {
   )
 
   return (
-    <>
+    <div className="min-h-screen flex flex-col">
       <Navbar />
 
-      <Routes>
-        <Route path="/" element={<Home />} />
-        <Route path="/health" element={<Health />} />
-        <Route path="/report" element={<ReportAnimal />} />
-        <Route path="/track" element={<TrackRequest />} />
-        <Route path="/adopt" element={<Adopt />} />
-        <Route path="/adoption-status" element={<AdoptionStatus />} />
-        <Route path="/get-involved" element={<GetInvolved />} />
-        <Route path="/volunteer" element={<Volunteer />} />
-        <Route path="/become-foster" element={<BecomeFoster />} />
-        <Route path="/sponsor" element={<Sponsor />} />
-        <Route path="/about" element={<About />} />
-        <Route path="/contact" element={<Contact />} />
-        <Route path="/faqs" element={<FAQs />} />
-        <Route path="/privacy" element={<Privacy />} />
-        <Route path="/terms" element={<Terms />} />
-        <Route path="/donation-refund" element={<DonationRefund />} />
-        <Route path="/how-to-adopt" element={<ComingSoon title="How to adopt" />} />
-        <Route path="/how-to-foster" element={<ComingSoon title="How to foster" />} />
-        <Route path="/rabies-helpline" element={<ComingSoon title="Rabies helpline" />} />
-        <Route path="/gallery" element={<ComingSoon title="Gallery" />} />
-        <Route path="/success-stories" element={<ComingSoon title="Success stories" />} />
-        <Route path="/alumni" element={<ComingSoon title="Alumni" />} />
-        <Route path="/donate" element={<ComingSoon title="Donate" />} />
+      <div className="flex-1">
+        <Routes>
+          <Route path="/" element={<Home />} />
+          <Route path="/health" element={<Health />} />
+          <Route path="/report" element={<ReportAnimal />} />
+          <Route path="/track" element={<TrackRequest />} />
+          <Route path="/adopt" element={<Adopt />} />
+          <Route path="/adoption-status" element={<AdoptionStatus />} />
+          <Route path="/get-involved" element={<GetInvolved />} />
+          <Route path="/volunteer" element={<Volunteer />} />
+          <Route path="/become-foster" element={<BecomeFoster />} />
+          <Route path="/sponsor" element={<Sponsor />} />
+          <Route path="/about" element={<About />} />
+          <Route path="/contact" element={<Contact />} />
+          <Route path="/faqs" element={<FAQs />} />
+          <Route path="/privacy" element={<Privacy />} />
+          <Route path="/terms" element={<Terms />} />
+          <Route path="/donation-refund" element={<DonationRefund />} />
+          <Route path="/how-to-adopt" element={<ComingSoon title="How to adopt" />} />
+          <Route path="/how-to-foster" element={<ComingSoon title="How to foster" />} />
+          <Route path="/rabies-helpline" element={<ComingSoon title="Rabies helpline" />} />
+          <Route path="/gallery" element={<ComingSoon title="Gallery" />} />
+          <Route path="/success-stories" element={<ComingSoon title="Success stories" />} />
+          <Route path="/alumni" element={<ComingSoon title="Alumni" />} />
+          <Route path="/donate" element={<ComingSoon title="Donate" />} />
 
-        <Route path="/staff/login" element={<Login />} />
-        <Route path="/staff/dashboard" element={staff(<Dashboard />)} />
-        <Route path="/staff/requests" element={staff(<Requests />)} />
-        <Route path="/staff/animals" element={staff(<Animals />)} />
-        <Route path="/staff/animals/:id" element={staff(<AnimalProfile />)} />
-        <Route path="/staff/medical" element={staff(<Medical />)} />
-        <Route path="/staff/vaccinations" element={staff(<Vaccinations />)} />
-        <Route path="/staff/foster" element={staff(<Foster />)} />
-        <Route path="/staff/adoptions" element={staff(<Adoptions />)} />
-        <Route path="/staff/signups" element={staff(<Signups />)} />
-        <Route path="/staff/sponsorships" element={staff(<Sponsorships />)} />
-        <Route path="/staff/alumni" element={staff(<Alumni />)} />
-        <Route path="/staff/my-home" element={staff(<MyHome />)} />
-        <Route path="/staff/inbox" element={staff(<Inbox />)} />
-        <Route path="/staff/admin" element={staff(<ComingSoon title="Admin" />)} />
+          <Route path="/staff/login" element={<Login />} />
+          <Route path="/staff/dashboard" element={staff(<Dashboard />)} />
+          <Route path="/staff/requests" element={staff(<Requests />)} />
+          <Route path="/staff/animals" element={staff(<Animals />)} />
+          <Route path="/staff/animals/:id" element={staff(<AnimalProfile />)} />
+          <Route path="/staff/medical" element={staff(<Medical />)} />
+          <Route path="/staff/vaccinations" element={staff(<Vaccinations />)} />
+          <Route path="/staff/foster" element={staff(<Foster />)} />
+          <Route path="/staff/adoptions" element={staff(<Adoptions />)} />
+          <Route path="/staff/signups" element={staff(<Signups />)} />
+          <Route path="/staff/sponsorships" element={staff(<Sponsorships />)} />
+          <Route path="/staff/alumni" element={staff(<Alumni />)} />
+          <Route path="/staff/my-home" element={staff(<MyHome />)} />
+          <Route path="/staff/inbox" element={staff(<Inbox />)} />
+          <Route path="/staff/admin" element={staff(<ComingSoon title="Admin" />)} />
 
-        <Route path="*" element={<NotFound />} />
-      </Routes>
-    </>
+          <Route path="*" element={<NotFound />} />
+        </Routes>
+      </div>
+
+      <Footer />
+    </div>
   )
 }
 
