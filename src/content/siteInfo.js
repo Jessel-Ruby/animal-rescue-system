@@ -1,6 +1,6 @@
 export const siteInfo = {
-  name: 'Mangaluru Animal Rescue & Foster Home',
-  shortName: 'Animal Rescue',
+  name: 'StraySafe',
+  shortName: 'StraySafe',
   city: 'Mangaluru',
   // Sample placeholders: replace when the foster home gives real details
   address: 'Sample address, Mangaluru, Karnataka',
