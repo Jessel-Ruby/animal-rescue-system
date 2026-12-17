@@ -339,5 +339,15 @@ grant execute on function
   mark_read(int)
 to authenticated;
 
-grant select on v_alumni, v_sponsorable_animals
-to anon, authenticated;
+-- Restrict public views to read-only access
+REVOKE ALL ON TABLE
+  v_available_animals,
+  v_sponsorable_animals,
+  v_alumni
+FROM PUBLIC, anon;
+
+GRANT SELECT ON TABLE
+  v_available_animals,
+  v_sponsorable_animals,
+  v_alumni
+TO anon, authenticated;

@@ -30,7 +30,7 @@ BEGIN
   INSERT INTO reporter (name, phone)
   VALUES (nullif(trim(p_name),''), p_phone)
   ON CONFLICT (phone)
-  DO UPDATE SET name = coalesce(EXCLUDED.name, reporter.name)
+  DO UPDATE SET name = coalesce(reporter.name, EXCLUDED.name)
   RETURNING reporter_id INTO v_reporter;
 
   INSERT INTO rescue_requests (
