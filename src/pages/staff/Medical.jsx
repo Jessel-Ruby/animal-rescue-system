@@ -1,10 +1,18 @@
 import { useEffect, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { supabase } from '../../lib/supabaseClient'
 import { formatAnimalId, parseAnimalId } from '../../lib/ids'
+import { todayLocal } from '../../utils/localDate'
+import ErrorMessage from '../../components/ErrorMessage'
+
+const BLOCKED_STATUSES = ['adopted', 'deceased']
 
 export default function Medical() {
-  const today = new Date().toISOString().slice(0, 10)
-  const [animalText, setAnimalText] = useState('')
+  const [searchParams] = useSearchParams()
+  const animalParam = searchParams.get('animal') || ''
+
+  const today = todayLocal()
+  const [animalText, setAnimalText] = useState(animalParam)
   const [animal, setAnimal] = useState(null)
   const [records, setRecords] = useState([])
   const [vets, setVets] = useState([])
@@ -16,9 +24,74 @@ export default function Medical() {
   const [message, setMessage] = useState('')
 
   useEffect(() => {
-    supabase.from('vet').select('vet_id, vet_name').order('vet_name')
-      .then(({ data, error }) => error ? setError(error.message) : setVets(data))
+    let cancelled = false
+
+    async function loadVets() {
+      const { data, error } = await supabase
+        .from('vet')
+        .select('vet_id, vet_name')
+        .order('vet_name')
+      if (cancelled) return
+      if (error) setError(error.message)
+      else setVets(data || [])
+    }
+
+    loadVets()
+    return () => {
+      cancelled = true
+    }
   }, [])
+
+  useEffect(() => {
+    if (!animalParam.trim()) return
+    let cancelled = false
+
+    async function loadFromQuery() {
+      const id = parseAnimalId(animalParam)
+      if (!id) {
+        await Promise.resolve()
+        if (!cancelled) setError('Enter a valid animal ID, like 5 or ANM-0005.')
+        return
+      }
+
+      const [animalRes, recRes] = await Promise.all([
+        supabase
+          .from('animals')
+          .select('animal_id, name, species, current_status')
+          .eq('animal_id', id)
+          .maybeSingle(),
+        supabase
+          .from('medical_records')
+          .select('record_id, record_date, diagnosis, treatment, vet(vet_name)')
+          .eq('animal_id', id)
+          .order('record_date', { ascending: false }),
+      ])
+
+      if (cancelled) return
+      if (animalRes.error) {
+        setError(animalRes.error.message)
+        return
+      }
+      if (!animalRes.data) {
+        setError(`No animal found with ID ${formatAnimalId(id)}.`)
+        return
+      }
+      if (recRes.error) {
+        setAnimal(animalRes.data)
+        setError(recRes.error.message)
+        return
+      }
+
+      setError('')
+      setAnimal(animalRes.data)
+      setRecords(recRes.data || [])
+    }
+
+    loadFromQuery()
+    return () => {
+      cancelled = true
+    }
+  }, [animalParam])
 
   async function loadRecords(id) {
     const { data, error } = await supabase
@@ -27,27 +100,44 @@ export default function Medical() {
       .eq('animal_id', id)
       .order('record_date', { ascending: false })
     if (error) setError(error.message)
-    else setRecords(data)
+    else setRecords(data || [])
   }
 
   async function findAnimal(e) {
     e.preventDefault()
-    setError(''); setMessage(''); setAnimal(null); setRecords([])
+    setError('')
+    setMessage('')
+    setAnimal(null)
+    setRecords([])
+
     const id = parseAnimalId(animalText)
     if (!id) return setError('Enter a valid animal ID, like 5 or ANM-0005.')
+
     const { data, error } = await supabase
-      .from('animals').select('animal_id, name, species, current_status')
-      .eq('animal_id', id).maybeSingle()
+      .from('animals')
+      .select('animal_id, name, species, current_status')
+      .eq('animal_id', id)
+      .maybeSingle()
     if (error) return setError(error.message)
     if (!data) return setError(`No animal found with ID ${formatAnimalId(id)}.`)
+
     setAnimal(data)
     loadRecords(id)
   }
 
+  const isBlocked = animal ? BLOCKED_STATUSES.includes(animal.current_status) : false
+
   async function addRecord(e) {
     e.preventDefault()
-    setError(''); setMessage('')
+    setError('')
+    setMessage('')
+
+    if (!animal) return
+    if (isBlocked) {
+      return setError(`Cannot add medical records for an animal that is ${animal.current_status}.`)
+    }
     if (!diagnosis.trim()) return setError('Diagnosis is required.')
+
     const { error } = await supabase.from('medical_records').insert({
       animal_id: animal.animal_id,
       vet_id: vetId ? Number(vetId) : null,
@@ -56,8 +146,10 @@ export default function Medical() {
       treatment: treatment.trim() || null,
     })
     if (error) return setError(error.message)
+
     setMessage('Medical record saved.')
-    setDiagnosis(''); setTreatment('')
+    setDiagnosis('')
+    setTreatment('')
     loadRecords(animal.animal_id)
   }
 
@@ -66,12 +158,17 @@ export default function Medical() {
       <h1 className="text-2xl font-bold">Medical records</h1>
 
       <form onSubmit={findAnimal} className="bg-white rounded shadow p-4 flex gap-2">
-        <input className="flex-1 border p-2 rounded" placeholder="Animal ID (e.g. 3 or ANM-0003)"
-               value={animalText} onChange={(e) => setAnimalText(e.target.value)} required />
+        <input
+          className="flex-1 border p-2 rounded"
+          placeholder="Animal ID (e.g. 3 or ANM-0003)"
+          value={animalText}
+          onChange={(e) => setAnimalText(e.target.value)}
+          required
+        />
         <button className="bg-emerald-700 text-white px-4 rounded">Find animal</button>
       </form>
 
-      {error && <p className="text-red-600 text-sm">{error}</p>}
+      <ErrorMessage error={error} />
       {message && <p className="text-green-700 text-sm">{message}</p>}
 
       {animal && (
@@ -83,8 +180,14 @@ export default function Medical() {
             {records.length === 0 && <p className="text-gray-600">No medical records yet.</p>}
             {records.length > 0 && (
               <table className="w-full text-sm">
-                <thead><tr className="text-left border-b">
-                  <th className="py-2">Date</th><th>Diagnosis</th><th>Treatment</th><th>Vet</th></tr></thead>
+                <thead>
+                  <tr className="text-left border-b">
+                    <th className="py-2">Date</th>
+                    <th>Diagnosis</th>
+                    <th>Treatment</th>
+                    <th>Vet</th>
+                  </tr>
+                </thead>
                 <tbody>
                   {records.map((r) => (
                     <tr key={r.record_id} className="border-b">
@@ -101,18 +204,52 @@ export default function Medical() {
 
           <form onSubmit={addRecord} className="bg-white rounded shadow p-4 space-y-3">
             <h2 className="text-lg font-semibold">Add a record</h2>
-            <input className="w-full border p-2 rounded" type="date" value={recordDate}
-                   max={today} onChange={(e) => setRecordDate(e.target.value)} required />
-            <select className="w-full border p-2 rounded" value={vetId}
-                    onChange={(e) => setVetId(e.target.value)}>
+            {isBlocked && (
+              <p className="bg-amber-50 border border-amber-200 text-amber-900 rounded p-2 text-sm">
+                This animal is {animal.current_status}. New medical records cannot be added.
+              </p>
+            )}
+            <input
+              className="w-full border p-2 rounded disabled:bg-gray-100"
+              type="date"
+              value={recordDate}
+              max={today}
+              onChange={(e) => setRecordDate(e.target.value)}
+              disabled={isBlocked}
+              required
+            />
+            <select
+              className="w-full border p-2 rounded disabled:bg-gray-100"
+              value={vetId}
+              onChange={(e) => setVetId(e.target.value)}
+              disabled={isBlocked}
+            >
               <option value="">Vet (optional)…</option>
-              {vets.map((v) => <option key={v.vet_id} value={v.vet_id}>{v.vet_name}</option>)}
+              {vets.map((v) => (
+                <option key={v.vet_id} value={v.vet_id}>{v.vet_name}</option>
+              ))}
             </select>
-            <input className="w-full border p-2 rounded" placeholder="Diagnosis"
-                   value={diagnosis} onChange={(e) => setDiagnosis(e.target.value)} required />
-            <textarea className="w-full border p-2 rounded" placeholder="Treatment"
-                      value={treatment} onChange={(e) => setTreatment(e.target.value)} />
-            <button className="bg-emerald-700 text-white px-4 py-2 rounded">Save record</button>
+            <input
+              className="w-full border p-2 rounded disabled:bg-gray-100"
+              placeholder="Diagnosis"
+              value={diagnosis}
+              onChange={(e) => setDiagnosis(e.target.value)}
+              disabled={isBlocked}
+              required
+            />
+            <textarea
+              className="w-full border p-2 rounded disabled:bg-gray-100"
+              placeholder="Treatment"
+              value={treatment}
+              onChange={(e) => setTreatment(e.target.value)}
+              disabled={isBlocked}
+            />
+            <button
+              disabled={isBlocked}
+              className="bg-emerald-700 text-white px-4 py-2 rounded disabled:opacity-50"
+            >
+              Save record
+            </button>
           </form>
         </>
       )}
