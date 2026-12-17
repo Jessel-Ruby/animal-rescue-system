@@ -56,7 +56,7 @@ export default function Navbar() {
         </button>
       </div>
 
-      <nav className={`${mobileOpen ? 'flex' : 'hidden'} lg:flex flex-col lg:flex-row lg:items-center gap-3 lg:gap-5 max-w-6xl mx-auto px-4 pb-3 max-h-[75vh] overflow-y-auto lg:max-h-none lg:overflow-visible`}>
+      <nav className={`${mobileOpen ? 'flex' : 'hidden'} lg:flex flex-col lg:flex-row lg:items-center lg:whitespace-nowrap gap-3 lg:gap-5 max-w-6xl mx-auto px-4 pb-3 max-h-[75vh] overflow-y-auto lg:max-h-none lg:overflow-visible`}>
         {menus.map((menu) => (
           <div
             key={menu.title}
@@ -99,7 +99,7 @@ export default function Navbar() {
         {employee ? (
           <>
             <Link to="/staff/dashboard" onClick={closeAll}>Staff</Link>
-            <span className="text-sm">{employee.name} ({employee.role})</span>
+            <span className="text-sm lg:hidden xl:inline">{employee.name} ({employee.role})</span>
             <button onClick={signOut} className="underline text-left">Log out</button>
           </>
         ) : (
