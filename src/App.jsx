@@ -5,6 +5,8 @@ import Navbar from './components/Navbar'
 import Footer from './components/Footer'
 import ProtectedRoute from './components/ProtectedRoute'
 import ComingSoon from './components/ComingSoon'
+import StaffLayout from './components/StaffLayout'
+import { rolesFor } from './lib/staffPages'
 
 import Home from './pages/Home'
 import Health from './pages/Health'
@@ -40,8 +42,11 @@ import MyHome from './pages/staff/MyHome'
 import Inbox from './pages/staff/Inbox'
 
 function App() {
-  const staff = (element) => (
-    <ProtectedRoute>{element}</ProtectedRoute>
+  // Login and role check first, then the sidebar around the page
+  const staff = (element, path) => (
+    <ProtectedRoute roles={rolesFor(path)}>
+      <StaffLayout>{element}</StaffLayout>
+    </ProtectedRoute>
   )
 
   return (
@@ -75,20 +80,20 @@ function App() {
           <Route path="/donate" element={<ComingSoon title="Donate" />} />
 
           <Route path="/staff/login" element={<Login />} />
-          <Route path="/staff/dashboard" element={staff(<Dashboard />)} />
-          <Route path="/staff/requests" element={staff(<Requests />)} />
-          <Route path="/staff/animals" element={staff(<Animals />)} />
-          <Route path="/staff/animals/:id" element={staff(<AnimalProfile />)} />
-          <Route path="/staff/medical" element={staff(<Medical />)} />
-          <Route path="/staff/vaccinations" element={staff(<Vaccinations />)} />
-          <Route path="/staff/foster" element={staff(<Foster />)} />
-          <Route path="/staff/adoptions" element={staff(<Adoptions />)} />
-          <Route path="/staff/signups" element={staff(<Signups />)} />
-          <Route path="/staff/sponsorships" element={staff(<Sponsorships />)} />
-          <Route path="/staff/alumni" element={staff(<Alumni />)} />
-          <Route path="/staff/my-home" element={staff(<MyHome />)} />
-          <Route path="/staff/inbox" element={staff(<Inbox />)} />
-          <Route path="/staff/admin" element={staff(<ComingSoon title="Admin" />)} />
+          <Route path="/staff/dashboard" element={staff(<Dashboard />, '/staff/dashboard')} />
+          <Route path="/staff/requests" element={staff(<Requests />, '/staff/requests')} />
+          <Route path="/staff/animals" element={staff(<Animals />, '/staff/animals')} />
+          <Route path="/staff/animals/:id" element={staff(<AnimalProfile />, '/staff/animals')} />
+          <Route path="/staff/medical" element={staff(<Medical />, '/staff/medical')} />
+          <Route path="/staff/vaccinations" element={staff(<Vaccinations />, '/staff/vaccinations')} />
+          <Route path="/staff/foster" element={staff(<Foster />, '/staff/foster')} />
+          <Route path="/staff/adoptions" element={staff(<Adoptions />, '/staff/adoptions')} />
+          <Route path="/staff/signups" element={staff(<Signups />, '/staff/signups')} />
+          <Route path="/staff/sponsorships" element={staff(<Sponsorships />, '/staff/sponsorships')} />
+          <Route path="/staff/alumni" element={staff(<Alumni />, '/staff/alumni')} />
+          <Route path="/staff/my-home" element={staff(<MyHome />, '/staff/my-home')} />
+          <Route path="/staff/inbox" element={staff(<Inbox />, '/staff/inbox')} />
+          <Route path="/staff/admin" element={staff(<ComingSoon title="Admin" />, '/staff/admin')} />
 
           <Route path="*" element={<NotFound />} />
         </Routes>

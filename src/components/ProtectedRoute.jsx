@@ -2,7 +2,8 @@
 import { Navigate } from 'react-router-dom'
 import { useAuth } from '../context/useAuth'
 
-export default function ProtectedRoute({ children, roles }) {
+// Pages that give no roles list are for staff only, never foster accounts
+export default function ProtectedRoute({ children, roles = ['admin', 'staff', 'volunteer'] }) {
   const { session, employee, loading } = useAuth()
 
   if (loading) {
@@ -21,7 +22,11 @@ export default function ProtectedRoute({ children, roles }) {
     )
   }
 
-  if (roles && !roles.includes(employee.role)) {
+  if (!roles.includes(employee.role)) {
+    // Foster accounts are sent to their own page
+    if (employee.role === 'foster') {
+      return <Navigate to="/staff/my-home" replace />
+    }
     return (
       <p className="p-6 text-red-600">
         You do not have permission for this page.
