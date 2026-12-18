@@ -5,7 +5,10 @@ import { AuthContext } from './authContextValue'
 
 export function AuthProvider({ children }) {
   const [session, setSession] = useState(undefined)
-  const [employee, setEmployee] = useState(undefined)
+  const [employeeRecord, setEmployeeRecord] = useState({
+    email: undefined,
+    value: undefined,
+  })
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data, error }) => {
@@ -26,13 +29,9 @@ export function AuthProvider({ children }) {
   useEffect(() => {
     if (email === undefined) return
 
-    if (email === null) {
-      setEmployee(null)
-      return
-    }
+    if (email === null) return
 
     let cancelled = false
-    setEmployee(undefined)
 
     supabase
       .from('employee')
@@ -42,13 +41,23 @@ export function AuthProvider({ children }) {
       .then(({ data, error }) => {
         if (cancelled) return
         if (error) console.error(error.message)
-        setEmployee(data ?? null)
+        setEmployeeRecord({
+          email,
+          value: data ?? null,
+        })
       })
 
     return () => {
       cancelled = true
     }
   }, [email])
+
+  const employee =
+    email === null
+      ? null
+      : employeeRecord.email === email
+        ? employeeRecord.value
+        : undefined
 
   const loading =
     session === undefined ||
