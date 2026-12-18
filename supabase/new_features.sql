@@ -52,6 +52,14 @@ create table if not exists messages (
 create index if not exists idx_sponsor_animal on sponsorships(animal_id);
 create index if not exists idx_msg_from_foster on messages(from_foster_id);
 create index if not exists idx_msg_to_foster on messages(to_foster_id);
+create index if not exists idx_signup_status_kind on signup_requests(status, kind);
+create index if not exists idx_sponsorship_status on sponsorships(status);
+create index if not exists idx_adoption_requests_status_animal
+  on adoption_requests(status, animal_id);
+create index if not exists idx_adoption_requests_animal
+  on adoption_requests(animal_id);
+create index if not exists idx_rescue_requests_status_created
+  on rescue_requests(status, created_at);
 
 -- 4. Helper: which foster home does this login belong to (null if not foster)
 create or replace function my_foster_id() returns int
@@ -264,8 +272,21 @@ create policy staff_all on sponsorships
   using (is_staff()) with check (is_staff());
 
 create policy staff_all on messages
-  for all to authenticated
-  using (is_staff()) with check (is_staff());
+  for select to authenticated
+  using (
+    is_staff()
+    and exists (
+      select 1
+      from employee e
+      where e.email = auth.jwt() ->> 'email'
+        and e.role in ('admin','staff','volunteer')
+        and e.foster_id is not null
+        and (
+          from_foster_id = e.foster_id
+          or to_foster_id = e.foster_id
+        )
+    )
+  );
 
 drop policy if exists foster_own_messages on messages;
 create policy foster_own_messages on messages

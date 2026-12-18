@@ -2,16 +2,21 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { supabase } from '../../lib/supabaseClient'
 import { formatAnimalId } from '../../lib/ids'
+import ConfirmDialog from '../../../ConfirmDialog'
 
 export default function Alumni() {
   const [rows, setRows] = useState([])
   const [error, setError] = useState('')
   const [reload, setReload] = useState(0)
+  const [loading, setLoading] = useState(true)
+  const [actingId, setActingId] = useState(null)
+  const [pendingConsent, setPendingConsent] = useState(null)
 
   useEffect(() => {
     let cancelled = false
 
     async function load() {
+      setLoading(true)
       const { data, error } = await supabase
         .from('adoption')
         .select(
@@ -25,6 +30,7 @@ export default function Alumni() {
         setError('')
         setRows(data || [])
       }
+      setLoading(false)
     }
 
     load()
@@ -34,18 +40,31 @@ export default function Alumni() {
   }, [reload])
 
   async function toggleConsent(adoptionId, nextConsent) {
+    if (actingId) return
     setError('')
-    const { data, error } = await supabase
-      .from('adoption')
-      .update({ alumni_consent: nextConsent })
-      .eq('adoption_id', adoptionId)
-      .select()
+    setActingId(adoptionId)
+    try {
+      const { data, error } = await supabase
+        .from('adoption')
+        .update({ alumni_consent: nextConsent })
+        .eq('adoption_id', adoptionId)
+        .select()
 
-    if (error) return setError(error.message)
-    if (!data || data.length === 0) {
-      return setError('Update was blocked. Are you logged in as staff?')
+      if (error) return setError(error.message)
+      if (!data || data.length === 0) {
+        return setError('Consent update was blocked. Are you logged in as admin or staff?')
+      }
+      setReload((n) => n + 1)
+    } finally {
+      setActingId(null)
     }
-    setReload((n) => n + 1)
+  }
+
+  async function confirmConsentChange() {
+    if (!pendingConsent) return
+    const action = pendingConsent
+    setPendingConsent(null)
+    await toggleConsent(action.adoptionId, action.nextConsent)
   }
 
   return (
@@ -57,6 +76,7 @@ export default function Alumni() {
       </p>
 
       {error && <p className="text-red-600 text-sm">{error}</p>}
+      {loading && <p className="text-gray-600">Loading completed adoptions...</p>}
 
       <table className="w-full bg-white rounded shadow text-sm">
         <thead className="text-left bg-gray-100">
@@ -94,7 +114,12 @@ export default function Alumni() {
                     <input
                       type="checkbox"
                       checked={Boolean(r.alumni_consent)}
-                      onChange={(e) => toggleConsent(r.adoption_id, e.target.checked)}
+                      disabled={Boolean(actingId)}
+                      onChange={(e) => setPendingConsent({
+                        adoptionId: r.adoption_id,
+                        nextConsent: e.target.checked,
+                        animalName: animal?.name || 'Unnamed',
+                      })}
                     />
                     <span>{r.alumni_consent ? 'Yes' : 'No'}</span>
                   </label>
@@ -109,6 +134,18 @@ export default function Alumni() {
           )}
         </tbody>
       </table>
+      <ConfirmDialog
+        open={Boolean(pendingConsent)}
+        title={pendingConsent?.nextConsent ? 'Show animal in alumni?' : 'Remove animal from alumni?'}
+        message={
+          pendingConsent
+            ? `${pendingConsent.nextConsent ? 'Show' : 'Remove'} ${pendingConsent.animalName} ${pendingConsent.nextConsent ? 'on' : 'from'} the public alumni page? Confirm that adopter consent has been obtained.`
+            : ''
+        }
+        confirmLabel={pendingConsent?.nextConsent ? 'Show in alumni' : 'Remove from alumni'}
+        onConfirm={confirmConsentChange}
+        onCancel={() => setPendingConsent(null)}
+      />
     </div>
   )
 }

@@ -1,5 +1,6 @@
 import PageLayout from '../components/PageLayout'
 import { siteInfo } from '../content/siteInfo'
+import { useState } from 'react'
 
 // Add local image paths here once own or licensed photos are placed in public/images/gallery/
 // Example: { src: '/images/gallery/rescue-1.jpg', caption: 'Recovering pup at shelter' }
@@ -28,6 +29,34 @@ const SAMPLE_TILES = [
   },
 ]
 
+function GalleryFigure({ img }) {
+  const [failed, setFailed] = useState(false)
+
+  return (
+    <figure className="bg-white rounded shadow overflow-hidden">
+      {failed ? (
+        <div
+          role="img"
+          aria-label={img.caption || 'Gallery image unavailable'}
+          className="w-full h-48 bg-gray-100 flex items-center justify-center px-4 text-center text-sm text-gray-500"
+        >
+          Image unavailable
+        </div>
+      ) : (
+        <img
+          src={img.src}
+          alt={img.caption || 'Rescue gallery'}
+          onError={() => setFailed(true)}
+          className="w-full h-48 object-cover"
+        />
+      )}
+      {img.caption && (
+        <figcaption className="p-3 text-sm text-gray-700">{img.caption}</figcaption>
+      )}
+    </figure>
+  )
+}
+
 export default function Gallery() {
   return (
     <PageLayout
@@ -37,12 +66,7 @@ export default function Gallery() {
       {GALLERY_IMAGES.length > 0 ? (
         <div className="grid gap-4 sm:grid-cols-2 md:grid-cols-3">
           {GALLERY_IMAGES.map((img) => (
-            <figure key={img.src} className="bg-white rounded shadow overflow-hidden">
-              <img src={img.src} alt={img.caption || 'Rescue gallery'} className="w-full h-48 object-cover" />
-              {img.caption && (
-                <figcaption className="p-3 text-sm text-gray-700">{img.caption}</figcaption>
-              )}
-            </figure>
+            <GalleryFigure key={img.src} img={img} />
           ))}
         </div>
       ) : (

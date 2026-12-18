@@ -19,12 +19,27 @@ React + Vite, Tailwind CSS, React Router, Supabase (PostgreSQL, Auth, Storage), 
    npm install
    ```
 3. Create a file named `.env.local` in the project root (same level as `package.json`):
+   ```env
+   VITE_SUPABASE_URL=https://your-project.supabase.co
+   VITE_SUPABASE_ANON_KEY=your-public-anon-key
    ```
-   VITE_SUPABASE_URL=ask-member-1
-   VITE_SUPABASE_ANON_KEY=ask-member-1
-   ```
-   Never commit this file. Never use the service_role key.
+   Copy `.env.example` if needed. Never commit `.env.local`. Never use or expose the Supabase `service_role` key in Vite or frontend code.
 4. Run `npm run dev` and open `http://localhost:5173/health`. You should see the database time.
+
+## Supabase setup
+- Create the project schemas and functions in `supabase/` using the SQL execution order documented in `docs/database-integration.md`.
+- Use Supabase Authentication for staff/foster login.
+- Add matching rows to `employee.email` for each authenticated Supabase Auth account; role values are `admin`, `staff`, `volunteer`, or `foster`.
+- Do not store passwords in the database tables.
+
+## Available validation commands
+```bash
+npm test
+npm run lint
+npm run build
+npm run preview
+```
+`npm run preview` serves the production build locally. Live login, RLS and Supabase behavior require valid Supabase configuration and authenticated test accounts.
 
 ## Folder owners
 | Path | Owner |

@@ -26,6 +26,17 @@ $$;
 revoke all on function is_admin() from public, anon;
 grant execute on function is_admin() to authenticated;
 
+create or replace function is_adoption_reviewer() returns boolean
+language sql stable security definer set search_path = public as $$
+  select exists (
+    select 1 from employee
+    where email = auth.jwt() ->> 'email'
+      and role in ('admin','staff')
+  )
+$$;
+revoke all on function is_adoption_reviewer() from public, anon;
+grant execute on function is_adoption_reviewer() to authenticated;
+
 -- 2. Replace the "everyone logged in can do everything" policies
 do $$
 declare t text;
@@ -39,6 +50,44 @@ begin
                     using (is_staff()) with check (is_staff())', t);
   end loop;
 end $$;
+
+drop policy if exists adoption_reviewer_insert on adoption_requests;
+create policy adoption_reviewer_insert on adoption_requests
+  as restrictive
+  for insert to authenticated
+  with check (is_adoption_reviewer());
+
+drop policy if exists adoption_reviewer_update on adoption_requests;
+create policy adoption_reviewer_update on adoption_requests
+  as restrictive
+  for update to authenticated
+  using (is_adoption_reviewer())
+  with check (is_adoption_reviewer());
+
+drop policy if exists adoption_reviewer_delete on adoption_requests;
+create policy adoption_reviewer_delete on adoption_requests
+  as restrictive
+  for delete to authenticated
+  using (is_adoption_reviewer());
+
+drop policy if exists adoption_reviewer_insert on adoption;
+create policy adoption_reviewer_insert on adoption
+  as restrictive
+  for insert to authenticated
+  with check (is_adoption_reviewer());
+
+drop policy if exists adoption_reviewer_delete on adoption;
+create policy adoption_reviewer_delete on adoption
+  as restrictive
+  for delete to authenticated
+  using (is_adoption_reviewer());
+
+drop policy if exists adoption_reviewer_update on adoption;
+create policy adoption_reviewer_update on adoption
+  as restrictive
+  for update to authenticated
+  using (is_adoption_reviewer())
+  with check (is_adoption_reviewer());
 
 drop policy if exists admin_only_insert on vet;
 create policy admin_only_insert on vet
@@ -112,8 +161,11 @@ returns int
 language plpgsql security definer set search_path = public as $$
 declare v_emp int; v_animal int; v_status text; v_astatus text; v_adoption int;
 begin
-  if not is_staff() then raise exception 'Only logged-in staff can approve adoptions'; end if;
-  select emp_id into v_emp from employee where email = auth.jwt() ->> 'email';
+  select emp_id into v_emp
+  from employee
+  where email = auth.jwt() ->> 'email'
+    and role in ('admin','staff');
+  if v_emp is null then raise exception 'Only logged-in staff can approve adoptions'; end if;
 
   select animal_id, status into v_animal, v_status
   from adoption_requests where adoption_req_id = p_adoption_req_id for update;
@@ -142,35 +194,6 @@ begin
 
   return v_adoption;
 end $$;
-
-create or replace function submit_adoption_request(p_name text, p_phone text, p_animal_id int)
-returns int
-language plpgsql security definer set search_path = public as $$
-declare v_adopter int; v_req int;
-begin
-  if p_phone !~ '^[0-9]{10}$' then raise exception 'Phone must be exactly 10 digits'; end if;
-  if coalesce(trim(p_name),'') = '' then raise exception 'Name is required'; end if;
-  if not exists (select 1 from v_available_animals where animal_id = p_animal_id) then
-    raise exception 'This animal is not available for adoption';
-  end if;
-  insert into adopter (name, phone) values (trim(p_name), p_phone)
-  on conflict (phone) do update set name = adopter.name
-  returning adopter_id into v_adopter;
-  begin
-    insert into adoption_requests (adopter_id, animal_id)
-    values (v_adopter, p_animal_id) returning adoption_req_id into v_req;
-  exception when unique_violation then
-    raise exception 'You have already applied for this animal';
-  end;
-  return v_req;
-end $$;
-
-create or replace function get_request_status(p_request_id int)
-returns table (request_id int, status text, urgency text, location text, created_at timestamp)
-language sql stable security definer set search_path = public as $$
-  select r.request_id, r.status::text, r.urgency::text, r.location::text, r.created_at
-  from rescue_requests r where r.request_id = p_request_id;
-$$;
 
 -- 6. Public adoption status check (status text only, nothing personal)
 create or replace function get_adoption_status(p_adoption_req_id int)

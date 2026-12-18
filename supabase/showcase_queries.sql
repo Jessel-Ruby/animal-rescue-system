@@ -87,8 +87,10 @@ SELECT place_animal(3, 3);      -- FAILS: Foster home is full (2 of 2)
 -- then run ROLLBACK; on its own
 
 -- 12. UPDATE: verify a pending request
+BEGIN;
 UPDATE rescue_requests SET status = 'verified', verified_by = 1
 WHERE request_id = 6 RETURNING request_id, status, verified_by;
+ROLLBACK;
 
 -- 13a. DELETE with CASCADE: an animal's care records go with it
 BEGIN;
@@ -114,3 +116,12 @@ SELECT urgency, COUNT(*) AS total
 FROM rescue_requests
 WHERE created_at >= date_trunc('month', CURRENT_DATE)
 GROUP BY urgency ORDER BY total DESC;
+
+
+-- 16. Performance check: adoption requests with status and animal lookup
+-- Run on the safe sample database to inspect index usage.
+EXPLAIN ANALYZE
+SELECT ar.adoption_req_id, ar.status, ar.animal_id, a.name
+FROM adoption_requests ar
+JOIN animals a ON a.animal_id = ar.animal_id
+WHERE ar.status = 'pending';

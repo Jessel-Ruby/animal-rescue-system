@@ -5,6 +5,7 @@ CREATE OR REPLACE FUNCTION place_animal(
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
 DECLARE v_status text; v_max int; v_cnt int; v_id int;
 BEGIN
+  IF NOT is_staff() THEN RAISE EXCEPTION 'Not authorised'; END IF;
   SELECT current_status INTO v_status FROM animals WHERE animal_id = p_animal_id FOR UPDATE;
   IF NOT FOUND THEN RAISE EXCEPTION 'Animal % does not exist', p_animal_id; END IF;
   IF v_status IN ('adopted','deceased') THEN
@@ -32,6 +33,7 @@ RETURNS void
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
 DECLARE v_animal int;
 BEGIN
+  IF NOT is_staff() THEN RAISE EXCEPTION 'Not authorised'; END IF;
   UPDATE foster_history SET end_date = p_end_date
   WHERE placement_id = p_placement_id AND end_date IS NULL   -- trigger: count - 1
   RETURNING animal_id INTO v_animal;
@@ -46,7 +48,10 @@ RETURNS int
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
 DECLARE v_emp int; v_animal int; v_status text; v_astatus text; v_adoption int;
 BEGIN
-  SELECT emp_id INTO v_emp FROM employee WHERE email = auth.jwt() ->> 'email';
+  SELECT emp_id INTO v_emp
+  FROM employee
+  WHERE email = auth.jwt() ->> 'email'
+    AND role IN ('admin','staff');
   IF v_emp IS NULL THEN RAISE EXCEPTION 'Only logged-in staff can approve adoptions'; END IF;
 
   SELECT animal_id, status INTO v_animal, v_status

@@ -6,6 +6,9 @@ import { formatAnimalId } from '../../lib/ids'
 export default function Inbox() {
   const { employee } = useAuth()
   const myFosterId = employee?.foster_id
+  const canUseInbox =
+    myFosterId &&
+    ['admin', 'staff', 'volunteer'].includes(employee?.role)
 
   const [homes, setHomes] = useState([])
   const [unreadCounts, setUnreadCounts] = useState({})
@@ -19,7 +22,7 @@ export default function Inbox() {
   const [reload, setReload] = useState(0)
 
   useEffect(() => {
-    if (!myFosterId) return
+    if (!canUseInbox) return
     let cancelled = false
 
     async function load() {
@@ -93,7 +96,7 @@ export default function Inbox() {
       cancelled = true
       clearInterval(timer)
     }
-  }, [myFosterId, selectedId, reload])
+  }, [canUseInbox, myFosterId, selectedId, reload])
 
   function openConversation(otherFosterId) {
     setError('')
@@ -102,32 +105,39 @@ export default function Inbox() {
 
   async function handleSend(e) {
     e.preventDefault()
+    if (!canUseInbox) return setError('A staff account with an assigned foster home is required.')
     if (!selectedId) return
     if (!body.trim()) return setError('Message cannot be empty.')
+    if (sending) return
 
     setError('')
     setSending(true)
-    const { error: sendErr } = await supabase.rpc('send_message', {
-      p_to_foster_id: selectedId,
-      p_body: body.trim(),
-      p_animal_id: animalId ? Number(animalId) : null,
-    })
-    setSending(false)
+    try {
+      const { error: sendErr } = await supabase.rpc('send_message', {
+        p_to_foster_id: selectedId,
+        p_body: body.trim(),
+        p_animal_id: animalId ? Number(animalId) : null,
+      })
 
-    if (sendErr) return setError(sendErr.message)
+      if (sendErr) return setError(sendErr.message)
 
-    setBody('')
-    setAnimalId('')
-    setReload((n) => n + 1)
+      setBody('')
+      setAnimalId('')
+      setReload((n) => n + 1)
+    } catch (unexpectedError) {
+      setError(unexpectedError?.message || 'Unable to send message.')
+    } finally {
+      setSending(false)
+    }
   }
 
-  if (!myFosterId) {
+  if (!canUseInbox) {
     return (
       <div className="max-w-4xl mx-auto p-6">
         <div className="bg-white rounded shadow p-6 space-y-2">
           <h1 className="text-2xl font-bold">Foster home inbox</h1>
           <p className="text-gray-600">
-            Your employee account is not assigned to a foster home. Assign a foster home to send and receive messages.
+            This inbox requires a staff account assigned to a foster home.
           </p>
         </div>
       </div>

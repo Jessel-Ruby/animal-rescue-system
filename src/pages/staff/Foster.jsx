@@ -16,6 +16,7 @@ function PlaceForm({ homes, initialAnimal, onDone }) {
   const [startDate, setStartDate] = useState(today)
   const [error, setError] = useState('')
   const [message, setMessage] = useState('')
+  const [submitting, setSubmitting] = useState(false)
 
   useEffect(() => {
     if (!initialAnimal.trim()) return
@@ -56,6 +57,7 @@ function PlaceForm({ homes, initialAnimal, onDone }) {
     e.preventDefault()
     setError('')
     setMessage('')
+    if (submitting) return
 
     const animalId = parseAnimalId(animalText)
     if (!animalId) return setError('Enter a valid animal ID, like 5 or ANM-0005.')
@@ -74,19 +76,26 @@ function PlaceForm({ homes, initialAnimal, onDone }) {
       return setError(`Cannot place an animal that is ${animal.current_status}.`)
     }
 
-    // All the rules (full home, already placed, adopted animal) are checked
-    // inside the database function, in one transaction.
-    const { error: rpcErr } = await supabase.rpc('place_animal', {
-      p_animal_id: animalId,
-      p_foster_id: Number(fosterId),
-      p_start_date: startDate,
-    })
-    if (rpcErr) return setError(rpcErr.message)
+    setSubmitting(true)
+    try {
+      // All the rules (full home, already placed, adopted animal) are checked
+      // inside the database function, in one transaction.
+      const { error: rpcErr } = await supabase.rpc('place_animal', {
+        p_animal_id: animalId,
+        p_foster_id: Number(fosterId),
+        p_start_date: startDate,
+      })
+      if (rpcErr) return setError(rpcErr.message)
 
-    setMessage(`${formatAnimalId(animalId)} placed successfully.`)
-    setAnimalText('')
-    setSelectedAnimal(null)
-    onDone()
+      setMessage(`${formatAnimalId(animalId)} placed successfully.`)
+      setAnimalText('')
+      setSelectedAnimal(null)
+      onDone()
+    } catch (unexpectedError) {
+      setError(unexpectedError?.message || 'Unable to place animal.')
+    } finally {
+      setSubmitting(false)
+    }
   }
 
   return (
@@ -137,10 +146,10 @@ function PlaceForm({ homes, initialAnimal, onDone }) {
       <ErrorMessage error={error} />
       {message && <p className="text-green-700 text-sm">{message}</p>}
       <button
-        disabled={isBlocked}
+        disabled={isBlocked || submitting}
         className="bg-emerald-700 text-white px-4 py-2 rounded disabled:opacity-50"
       >
-        Place animal
+        {submitting ? 'Placing...' : 'Place animal'}
       </button>
     </form>
   )
@@ -205,7 +214,8 @@ function HistoryLookup({ initialAnimal }) {
       <ErrorMessage error={error} />
       {rows && rows.length === 0 && <p className="text-gray-600">No placements found.</p>}
       {rows && rows.length > 0 && (
-        <table className="w-full text-sm">
+        <div className="overflow-x-auto">
+        <table className="w-full text-sm min-w-[400px]">
           <thead>
             <tr className="text-left border-b">
               <th className="py-2">Home</th>
@@ -223,6 +233,7 @@ function HistoryLookup({ initialAnimal }) {
             ))}
           </tbody>
         </table>
+        </div>
       )}
     </section>
   )
@@ -238,6 +249,7 @@ export default function Foster() {
   const [loading, setLoading] = useState(true)
   const [reload, setReload] = useState(0)
   const [pendingEnd, setPendingEnd] = useState(null)
+  const [submittingEndPlacement, setSubmittingEndPlacement] = useState(false)
 
   useEffect(() => {
     let cancelled = false
@@ -269,17 +281,23 @@ export default function Foster() {
   }, [reload])
 
   async function confirmEndPlacement() {
-    if (!pendingEnd) return
+    if (!pendingEnd || submittingEndPlacement) return
     const placementId = pendingEnd.placement_id
     setPendingEnd(null)
     setError('')
-
-    const { error } = await supabase.rpc('end_placement', {
-      p_placement_id: placementId,
-      p_end_date: todayLocal(),
-    })
-    if (error) setError(error.message)
-    else setReload((n) => n + 1)
+    setSubmittingEndPlacement(true)
+    try {
+      const { error } = await supabase.rpc('end_placement', {
+        p_placement_id: placementId,
+        p_end_date: todayLocal(),
+      })
+      if (error) setError(error.message)
+      else setReload((n) => n + 1)
+    } catch (unexpectedError) {
+      setError(unexpectedError?.message || 'Unable to end placement.')
+    } finally {
+      setSubmittingEndPlacement(false)
+    }
   }
 
   return (

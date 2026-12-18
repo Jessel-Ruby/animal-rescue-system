@@ -23,6 +23,17 @@ export default function Navbar() {
     setMobileOpen(false)
   }
 
+  async function handleSignOut() {
+    closeAll()
+    try {
+      const { error } = await signOut()
+      if (error) console.error(error.message)
+    } catch (unexpectedError) {
+      console.error(unexpectedError?.message || 'Unable to log out.')
+    }
+    navigate('/staff/login', { replace: true })
+  }
+
   function handleSearch(e) {
     e.preventDefault()
     navigate(`/adopt?q=${encodeURIComponent(query.trim())}`)
@@ -98,9 +109,14 @@ export default function Navbar() {
 
         {employee ? (
           <>
-            <Link to="/staff/dashboard" onClick={closeAll}>Staff</Link>
+            <Link
+              to={employee.role === 'foster' ? '/staff/my-home' : '/staff/dashboard'}
+              onClick={closeAll}
+            >
+              Staff
+            </Link>
             <span className="text-sm lg:hidden xl:inline">{employee.name} ({employee.role})</span>
-            <button onClick={signOut} className="underline text-left">Log out</button>
+            <button onClick={handleSignOut} className="underline text-left">Log out</button>
           </>
         ) : (
           <Link to="/staff/login" onClick={closeAll}>Staff login</Link>

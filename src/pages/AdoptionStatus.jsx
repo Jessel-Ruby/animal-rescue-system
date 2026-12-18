@@ -46,22 +46,27 @@ export default function AdoptionStatus() {
     }
 
     setLoading(true)
-    const { data, error } = await supabase.rpc('get_adoption_status', {
-      p_adoption_req_id: id,
-    })
-    setLoading(false)
+    try {
+      const { data, error } = await supabase.rpc('get_adoption_status', {
+        p_adoption_req_id: id,
+      })
 
-    if (error) {
-      setDbError(error.message)
-      return
+      if (error) {
+        setDbError(error.message)
+        return
+      }
+
+      if (!data) {
+        setNotFoundId(id)
+        return
+      }
+
+      setResult({ id, status: data })
+    } catch (unexpectedError) {
+      setDbError(unexpectedError?.message || 'Unable to check adoption status.')
+    } finally {
+      setLoading(false)
     }
-
-    if (!data) {
-      setNotFoundId(id)
-      return
-    }
-
-    setResult({ id, status: data })
   }
 
   return (
