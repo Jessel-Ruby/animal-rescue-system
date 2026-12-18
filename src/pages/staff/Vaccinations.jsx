@@ -84,7 +84,26 @@ export default function Vaccinations() {
     setLoading(false)
   }, [])
 
-  useEffect(() => { loadDue() }, [loadDue])
+  useEffect(() => {
+    let cancelled = false
+
+    async function loadInitialDue() {
+      const { data, error } = await supabase
+        .from('v_vaccinations_due')
+        .select('*')
+        .order('next_due_date', { ascending: true })
+
+      if (cancelled) return
+      if (error) setError(error.message)
+      else setDue(data)
+      setLoading(false)
+    }
+
+    loadInitialDue()
+    return () => {
+      cancelled = true
+    }
+  }, [])
 
   return (
     <div className="p-6 max-w-4xl mx-auto space-y-6">

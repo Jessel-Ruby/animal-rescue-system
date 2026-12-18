@@ -267,6 +267,14 @@ create policy staff_all on messages
   for all to authenticated
   using (is_staff()) with check (is_staff());
 
+drop policy if exists foster_own_messages on messages;
+create policy foster_own_messages on messages
+  for select to authenticated
+  using (
+    from_foster_id = my_foster_id()
+    or to_foster_id = my_foster_id()
+  );
+
 -- Foster accounts: read-only access to their own home's data
 drop policy if exists foster_own_employee on employee;
 create policy foster_own_employee on employee

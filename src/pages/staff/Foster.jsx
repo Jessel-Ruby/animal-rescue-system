@@ -129,7 +129,34 @@ export default function Foster() {
     setLoading(false)
   }, [])
 
-  useEffect(() => { load() }, [load])
+  useEffect(() => {
+    let cancelled = false
+
+    async function loadInitial() {
+      const [h, p] = await Promise.all([
+        supabase.from('v_foster_occupancy').select('*').order('foster_id'),
+        supabase
+          .from('foster_history')
+          .select('placement_id, animal_id, start_date, animals(name), foster_home(name)')
+          .is('end_date', null)
+          .order('start_date'),
+      ])
+
+      if (cancelled) return
+      if (h.error) setError(h.error.message)
+      else if (p.error) setError(p.error.message)
+      else {
+        setHomes(h.data)
+        setOpen(p.data)
+      }
+      setLoading(false)
+    }
+
+    loadInitial()
+    return () => {
+      cancelled = true
+    }
+  }, [])
 
   async function endPlacement(placementId) {
   setError('')

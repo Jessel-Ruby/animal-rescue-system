@@ -15,6 +15,17 @@ $$;
 revoke all on function is_staff() from public, anon;
 grant execute on function is_staff() to authenticated;
 
+create or replace function is_admin() returns boolean
+language sql stable security definer set search_path = public as $$
+  select exists (
+    select 1 from employee
+    where email = auth.jwt() ->> 'email'
+      and role = 'admin'
+  )
+$$;
+revoke all on function is_admin() from public, anon;
+grant execute on function is_admin() to authenticated;
+
 -- 2. Replace the "everyone logged in can do everything" policies
 do $$
 declare t text;
@@ -28,6 +39,24 @@ begin
                     using (is_staff()) with check (is_staff())', t);
   end loop;
 end $$;
+
+drop policy if exists admin_only_insert on vet;
+create policy admin_only_insert on vet
+  as restrictive
+  for insert to authenticated
+  with check (is_admin());
+
+drop policy if exists admin_only_insert on vaccine;
+create policy admin_only_insert on vaccine
+  as restrictive
+  for insert to authenticated
+  with check (is_admin());
+
+drop policy if exists admin_only_insert on foster_home;
+create policy admin_only_insert on foster_home
+  as restrictive
+  for insert to authenticated
+  with check (is_admin());
 
 -- 3. Views skip RLS by default and Supabase gives anon access to new objects.
 --    Make staff views obey RLS and remove anon. v_available_animals stays
@@ -112,25 +141,6 @@ begin
   where animal_id = v_animal and status = 'pending' and adoption_req_id <> p_adoption_req_id;
 
   return v_adoption;
-end $$;
-
--- 5. Public forms must not overwrite names that already exist
-create or replace function submit_rescue_request(
-  p_name text, p_phone text, p_photo_url text, p_location text, p_urgency text
-) returns int
-language plpgsql security definer set search_path = public as $$
-declare v_reporter int; v_req int;
-begin
-  if p_phone !~ '^[0-9]{10}$' then raise exception 'Phone must be exactly 10 digits'; end if;
-  if coalesce(trim(p_location),'') = '' then raise exception 'Location is required'; end if;
-  if coalesce(trim(p_photo_url),'') = '' then raise exception 'Photo is required'; end if;
-  insert into reporter (name, phone) values (nullif(trim(p_name),''), p_phone)
-  on conflict (phone) do update set name = coalesce(reporter.name, excluded.name)
-  returning reporter_id into v_reporter;
-  insert into rescue_requests (reporter_id, photo_url, location, urgency)
-  values (v_reporter, p_photo_url, trim(p_location), p_urgency)
-  returning request_id into v_req;
-  return v_req;
 end $$;
 
 create or replace function submit_adoption_request(p_name text, p_phone text, p_animal_id int)
