@@ -1,5 +1,27 @@
 # Member 4 Test Cases
 
+## Execution summary
+
+Browser, live-Supabase, database-write, RLS-isolation and mobile-width tests are **NOT RUN** because no browser session or safe authenticated Supabase test target is available in this workspace. Static code/build validation does not substitute for those checks.
+
+Code-level PASS items below reflect implementation and build validation only; they do not claim live database or browser behavior.
+
+| Case range | Actual result | Status |
+|---|---|---|
+| M4-01 to M4-05 | URL prefill, status guards, local dates and error rendering were inspected in source; browser/live database behavior was not exercised | NOT RUN |
+| M4-06 | Insert body and refresh flow were inspected; no live database write was performed | NOT RUN |
+| M4-07 to M4-09 | URL prefill, local date, status guard and disabled controls were inspected in source | NOT RUN |
+| M4-10 to M4-12 | Search and CSV logic are implemented and code was lint/build checked; browser CSV behavior was not exercised | NOT RUN |
+| M4-13 to M4-17 | URL prefill, status guard, confirmation flow and reload logic were inspected; browser/live database behavior was not exercised | NOT RUN |
+| M4-18 to M4-20 | Existing route pages, siteInfo contact rendering and navigation links are present; browser rendering was not executed | NOT RUN |
+| M4-21 | Gallery intentionally uses labeled sample placeholders when `GALLERY_IMAGES` is empty; missing real-image fallback was implemented for real image entries | NOT RUN |
+| M4-22 | Success Stories are explicitly labeled as fictional samples and link to the public Alumni page | NOT RUN |
+| M4-23 to M4-24 | Public Alumni uses `v_alumni`, spinner, empty/error states and an image-failure fallback; live view behavior was not exercised | NOT RUN |
+| M4-25 to M4-29 | Medical lookup, status guard and query/insert error handling were inspected; live database behavior was not exercised | NOT RUN |
+| M4-30 to M4-31 | Vaccination insert, unknown-animal handling and duplicate-submit guard were inspected; live database behavior was not exercised | NOT RUN |
+| M4-32 to M4-34 | Foster RPC, confirmation, duplicate-submit and history lookup behavior were inspected; live database behavior was not exercised | NOT RUN |
+| M4-35 | Gallery real-image entries now have a fallback state for image load failure | NOT RUN |
+
 | ID | Page | Input | Expected | Actual | Status |
 |---|---|---|---|---|---|
 | M4-01 | `Medical.jsx` | Open `/staff/medical?animal=1` | Animal input pre-filled with `1`, `ANM-0001` loaded automatically, medical history shown, and date defaults to local `YYYY-MM-DD`. | | |

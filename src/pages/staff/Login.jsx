@@ -15,10 +15,18 @@ export default function Login() {
     e.preventDefault()
     setError('')
     setBusy(true)
-    const { error } = await signIn(email, password)
-    setBusy(false)
-    if (error) setError(error.message)
-    else navigate('/staff/dashboard')
+    try {
+      const { error } = await signIn(email.trim(), password)
+      if (error) {
+        setError(error.message)
+        return
+      }
+      navigate('/staff/dashboard')
+    } catch (unexpectedError) {
+      setError(unexpectedError?.message || 'Unable to log in.')
+    } finally {
+      setBusy(false)
+    }
   }
 
   return (

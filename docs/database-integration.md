@@ -200,6 +200,44 @@ Staff RPC functions must be called using an authenticated staff session. Foster 
 - The system currently contains 16 tables: the original 13 core tables and the three additional tables `signup_requests`, `sponsorships` and `messages`.
 - The `adoption.alumni_consent` column records whether an adopted animal can be displayed in the public alumni section.
 
+## 9. SQL Execution Order
+
+Run scripts in this order on a database created from `schema.sql`:
+
+1. `supabase/schema.sql`
+2. `supabase/seed.sql`
+3. `supabase/views_triggers.sql`
+4. `supabase/functions_public.sql`
+5. `supabase/functions_staff.sql`
+6. `supabase/rls.sql`
+7. `supabase/storage.sql`
+8. `supabase/hardening.sql`
+9. `supabase/new_features.sql`
+10. `supabase/seed_new.sql`
+
+Dependencies:
+
+- `views_triggers.sql` requires the core tables.
+- `hardening.sql` requires `is_staff()` and must run after `rls.sql`.
+- `new_features.sql` requires `hardening.sql` and the existing core tables.
+- `seed_new.sql` requires `new_features.sql`.
+- `functions_staff.sql` and `hardening.sql` both define the staff functions; after either script runs, the most recently executed definition must be the intended implementation.
+
+Do not rerun `schema.sql` against data you need to preserve. It drops and recreates the core tables.
+
+## 10. Database Testing Record
+
+| Area | Status | Evidence |
+|---|---|---|
+| Static SQL review | Implemented | SQL files inspected for signatures, constraints, policies, grants and duplicate definitions |
+| Local live SQL execution | NOT RUN | No safe local PostgreSQL/Supabase test target was established |
+| Public RPC tests | NOT RUN | Supabase credentials and a safe test environment were not available |
+| Staff/admin role tests | NOT RUN | No authenticated test employee sessions were available |
+| Volunteer restriction tests | NOT RUN | No authenticated test sessions were available |
+| Foster isolation and inbox tests | NOT RUN | No authenticated test sessions were available |
+| 15 showcase queries | Implemented | `supabase/showcase_queries.sql` contains the demonstration queries |
+| EXPLAIN ANALYZE | NOT RUN | No safe live sample database was available |
+
 ## 8. Known Prototype Limitation
 
 The current rescue request status function uses sequential request IDs. This means request IDs may be guessed.

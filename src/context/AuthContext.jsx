@@ -11,10 +11,15 @@ export function AuthProvider({ children }) {
   })
 
   useEffect(() => {
-    supabase.auth.getSession().then(({ data, error }) => {
-      if (error) console.error(error.message)
-      setSession(data.session)
-    })
+    supabase.auth.getSession()
+      .then(({ data, error }) => {
+        if (error) console.error(error.message)
+        setSession(data?.session ?? null)
+      })
+      .catch((unexpectedError) => {
+        console.error(unexpectedError?.message || 'Unable to restore authentication session.')
+        setSession(null)
+      })
 
     const { data: sub } = supabase.auth.onAuthStateChange((_event, newSession) => {
       setSession(newSession)

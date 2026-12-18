@@ -42,29 +42,34 @@ export default function Dashboard() {
   const [due, setDue] = useState([])
   const [pendingRescue, setPendingRescue] = useState(0)
   const [pendingAdopt, setPendingAdopt] = useState(0)
+  const [adoptionsThisMonth, setAdoptionsThisMonth] = useState(0)
 
   useEffect(() => {
     let cancelled = false
 
     async function load() {
       const fail = (e) => e && setError(e.message)
+      const now = new Date()
+      const monthStart = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-01`
 
-      const [animalsRes, homesRes, dueRes, rescueRes, adoptRes] = await Promise.all([
+      const [animalsRes, homesRes, dueRes, rescueRes, adoptRes, adoptionMonthRes] = await Promise.all([
         supabase.from('v_animal_summary').select('current_status'),
         supabase.from('v_foster_occupancy').select('*').order('foster_id'),
         supabase.from('v_vaccinations_due').select('*').order('next_due_date'),
         supabase.from('rescue_requests').select('*', { count: 'exact', head: true }).eq('status', 'pending'),
         supabase.from('adoption_requests').select('*', { count: 'exact', head: true }).eq('status', 'pending'),
+        supabase.from('adoption').select('*', { count: 'exact', head: true }).gte('adoption_date', monthStart),
       ])
 
       if (cancelled) return
 
-      fail(animalsRes.error || homesRes.error || dueRes.error || rescueRes.error || adoptRes.error)
+      fail(animalsRes.error || homesRes.error || dueRes.error || rescueRes.error || adoptRes.error || adoptionMonthRes.error)
       if (animalsRes.data) setAnimals(animalsRes.data)
       if (homesRes.data) setHomes(homesRes.data)
       if (dueRes.data) setDue(dueRes.data)
       setPendingRescue(rescueRes.count ?? 0)
       setPendingAdopt(adoptRes.count ?? 0)
+      setAdoptionsThisMonth(adoptionMonthRes.count ?? 0)
       setLoading(false)
     }
 
@@ -115,6 +120,7 @@ export default function Dashboard() {
         <Card label="Adopted" value={countStatus('adopted')} />
         <Card label="Pending rescue requests" value={pendingRescue} />
         <Card label="Pending adoption requests" value={pendingAdopt} />
+        <Card label="Adoptions this month" value={adoptionsThisMonth} />
         <Card label="Vaccinations due" value={due.length} />
       </div>
 

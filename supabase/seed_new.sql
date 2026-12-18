@@ -62,23 +62,29 @@ WHERE adoption_id = 1;
 
 INSERT INTO signup_requests
     (kind, name, phone, email, message, status)
-VALUES
-    (
+SELECT
         'volunteer',
         'Sample Volunteer',
         '9333333301',
         'sample.volunteer@example.com',
         'Weekends only',
         'pending'
-    ),
-    (
+WHERE NOT EXISTS (
+    SELECT 1 FROM signup_requests WHERE phone = '9333333301'
+);
+
+INSERT INTO signup_requests
+    (kind, name, phone, email, message, status)
+SELECT
         'foster_parent',
         'Sample Fosterer',
         '9333333302',
         'sample.fosterer@example.com',
         'Can host 1 cat',
         'contacted'
-    );
+WHERE NOT EXISTS (
+    SELECT 1 FROM signup_requests WHERE phone = '9333333302'
+);
 
 
 -- ============================================
@@ -88,15 +94,32 @@ VALUES
 INSERT INTO sponsorships
     (animal_id, sponsor_name, sponsor_phone,
      amount_inr, frequency, status)
-VALUES
-    (1, 'Sponsor A', '9444444401', 500, 'one_time', 'confirmed'),
-    (3, 'Sponsor B', '9444444402', 1000, 'monthly', 'pledged'),
-    (1, 'Sponsor C', '9444444403', 250, 'one_time', 'pledged');
+SELECT 1, 'Sponsor A', '9444444401', 500, 'one_time', 'confirmed'
+WHERE NOT EXISTS (SELECT 1 FROM sponsorships WHERE sponsor_phone = '9444444401');
+
+INSERT INTO sponsorships
+    (animal_id, sponsor_name, sponsor_phone,
+     amount_inr, frequency, status)
+SELECT 3, 'Sponsor B', '9444444402', 1000, 'monthly', 'pledged'
+WHERE NOT EXISTS (SELECT 1 FROM sponsorships WHERE sponsor_phone = '9444444402');
+
+INSERT INTO sponsorships
+    (animal_id, sponsor_name, sponsor_phone,
+     amount_inr, frequency, status)
+SELECT 1, 'Sponsor C', '9444444403', 250, 'one_time', 'pledged'
+WHERE NOT EXISTS (SELECT 1 FROM sponsorships WHERE sponsor_phone = '9444444403');
 
 
 -- ============================================
 -- 6. Sample foster-home messages
 -- ============================================
+
+-- Repeatable foster login for the foster-home inbox samples.
+INSERT INTO employee (foster_id, name, role, email)
+SELECT 2, 'Foster One', 'foster', 'foster1@rescue.test'
+WHERE NOT EXISTS (
+    SELECT 1 FROM employee WHERE email = 'foster1@rescue.test'
+);
 
 -- Admin sends a message from Foster Home 1 to Foster Home 2.
 INSERT INTO messages
@@ -105,7 +128,13 @@ SELECT
     1, 2, emp_id, 1,
     'Please send a weekly update on Bruno.'
 FROM employee
-WHERE email = 'admin@rescue.test';
+WHERE email = 'admin@rescue.test'
+  AND NOT EXISTS (
+      SELECT 1 FROM messages
+      WHERE from_foster_id = 1
+        AND to_foster_id = 2
+        AND body = 'Please send a weekly update on Bruno.'
+  );
 
 
 -- Foster account sends a message from Foster Home 2 to Foster Home 1.
@@ -115,4 +144,10 @@ SELECT
     2, 1, emp_id, 1,
     'Bruno is eating well and the wound is healing.'
 FROM employee
-WHERE email = 'foster1@rescue.test';
+WHERE email = 'foster1@rescue.test'
+  AND NOT EXISTS (
+      SELECT 1 FROM messages
+      WHERE from_foster_id = 2
+        AND to_foster_id = 1
+        AND body = 'Bruno is eating well and the wound is healing.'
+  );

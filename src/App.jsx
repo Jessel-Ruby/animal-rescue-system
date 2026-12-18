@@ -4,7 +4,6 @@ import { Routes, Route } from 'react-router-dom'
 import Navbar from './components/Navbar'
 import Footer from './components/Footer'
 import ProtectedRoute from './components/ProtectedRoute'
-import ComingSoon from './components/ComingSoon'
 import StaffLayout from './components/StaffLayout'
 import { rolesFor } from './lib/staffPages'
 
@@ -24,6 +23,13 @@ import FAQs from './pages/FAQs'
 import Privacy from './pages/Privacy'
 import Terms from './pages/Terms'
 import DonationRefund from './pages/DonationRefund'
+import HowToAdopt from './pages/HowToAdopt'
+import HowToFoster from './pages/HowToFoster'
+import RabiesHelpline from './pages/RabiesHelpline'
+import Gallery from './pages/Gallery'
+import SuccessStories from './pages/SuccessStories'
+import PublicAlumni from './pages/Alumni'
+import Donate from './pages/Donate'
 import NotFound from './pages/NotFound'
 
 import Login from './pages/staff/Login'
@@ -37,9 +43,10 @@ import Foster from './pages/staff/Foster'
 import Adoptions from './pages/staff/Adoptions'
 import Signups from './pages/staff/Signups'
 import Sponsorships from './pages/staff/Sponsorships'
-import Alumni from './pages/staff/Alumni'
+import StaffAlumni from './pages/staff/Alumni'
 import MyHome from './pages/staff/MyHome'
 import Inbox from './pages/staff/Inbox'
+import Admin from './pages/staff/Admin'
 
 function App() {
   // Login and role check first, then the sidebar around the page
@@ -71,13 +78,13 @@ function App() {
           <Route path="/privacy" element={<Privacy />} />
           <Route path="/terms" element={<Terms />} />
           <Route path="/donation-refund" element={<DonationRefund />} />
-          <Route path="/how-to-adopt" element={<ComingSoon title="How to adopt" />} />
-          <Route path="/how-to-foster" element={<ComingSoon title="How to foster" />} />
-          <Route path="/rabies-helpline" element={<ComingSoon title="Rabies helpline" />} />
-          <Route path="/gallery" element={<ComingSoon title="Gallery" />} />
-          <Route path="/success-stories" element={<ComingSoon title="Success stories" />} />
-          <Route path="/alumni" element={<ComingSoon title="Alumni" />} />
-          <Route path="/donate" element={<ComingSoon title="Donate" />} />
+          <Route path="/how-to-adopt" element={<HowToAdopt />} />
+          <Route path="/how-to-foster" element={<HowToFoster />} />
+          <Route path="/rabies-helpline" element={<RabiesHelpline />} />
+          <Route path="/gallery" element={<Gallery />} />
+          <Route path="/success-stories" element={<SuccessStories />} />
+          <Route path="/alumni" element={<PublicAlumni />} />
+          <Route path="/donate" element={<Donate />} />
 
           <Route path="/staff/login" element={<Login />} />
           <Route path="/staff/dashboard" element={staff(<Dashboard />, '/staff/dashboard')} />
@@ -90,10 +97,10 @@ function App() {
           <Route path="/staff/adoptions" element={staff(<Adoptions />, '/staff/adoptions')} />
           <Route path="/staff/signups" element={staff(<Signups />, '/staff/signups')} />
           <Route path="/staff/sponsorships" element={staff(<Sponsorships />, '/staff/sponsorships')} />
-          <Route path="/staff/alumni" element={staff(<Alumni />, '/staff/alumni')} />
+          <Route path="/staff/alumni" element={staff(<StaffAlumni />, '/staff/alumni')} />
           <Route path="/staff/my-home" element={staff(<MyHome />, '/staff/my-home')} />
           <Route path="/staff/inbox" element={staff(<Inbox />, '/staff/inbox')} />
-          <Route path="/staff/admin" element={staff(<ComingSoon title="Admin" />, '/staff/admin')} />
+          <Route path="/staff/admin" element={staff(<Admin />, '/staff/admin')} />
 
           <Route path="*" element={<NotFound />} />
         </Routes>

@@ -56,6 +56,7 @@ function makeQueryChain(result) {
     select: () => chain,
     eq: () => chain,
     order: () => chain,
+    gte: () => chain,
     limit: () => chain,
     update: () => chain,
     then: (resolve, reject) => Promise.resolve(result).then(resolve, reject),

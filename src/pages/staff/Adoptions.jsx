@@ -56,34 +56,51 @@ export default function Adoptions() {
   }, [refresh])
 
   async function approve(id) {
+    if (acting) return
     setError('')
     setMessage('')
     setActing(true)
-    const { data, error } = await supabase.rpc('approve_adoption', {
-      p_adoption_req_id: id,
-    })
-    setActing(false)
-    if (error) return setError(error.message)
-    setMessage(`Request #${id} approved. Adoption #${data} created.`)
-    setRefresh((n) => n + 1)
+    try {
+      const { data, error } = await supabase.rpc('approve_adoption', {
+        p_adoption_req_id: id,
+      })
+      if (error) return setError(error.message)
+      setMessage(`Request #${id} approved. Adoption #${data} created.`)
+      setRefresh((n) => n + 1)
+    } catch (unexpectedError) {
+      setError(unexpectedError?.message || 'Unable to approve adoption request.')
+    } finally {
+      setActing(false)
+    }
   }
 
   async function reject(id) {
+    if (acting) return
     setError('')
     setMessage('')
     if (!employee?.emp_id) {
       return setError('Staff employee record not found. Please log in again.')
     }
     setActing(true)
-    const { error } = await supabase
-      .from('adoption_requests')
-      .update({ status: 'rejected', reviewed_by: employee.emp_id })
-      .eq('adoption_req_id', id)
-      .eq('status', 'pending')
-    setActing(false)
-    if (error) return setError(error.message)
-    setMessage(`Request #${id} rejected.`)
-    setRefresh((n) => n + 1)
+    try {
+      const { data, error } = await supabase
+        .from('adoption_requests')
+        .update({ status: 'rejected', reviewed_by: employee.emp_id })
+        .eq('adoption_req_id', id)
+        .eq('status', 'pending')
+        .select('adoption_req_id')
+
+      if (error) return setError(error.message)
+      if (!data || data.length === 0) {
+        return setError('This request is no longer pending or its update was blocked.')
+      }
+      setMessage(`Request #${id} rejected.`)
+      setRefresh((n) => n + 1)
+    } catch (unexpectedError) {
+      setError(unexpectedError?.message || 'Unable to reject adoption request.')
+    } finally {
+      setActing(false)
+    }
   }
 
   async function handleConfirm() {

@@ -19,6 +19,8 @@ export default function MyHome() {
     let cancelled = false
 
     async function load() {
+      setLoaded(false)
+      setError('')
       const [homeRes, placedRes] = await Promise.all([
         supabase
           .from('foster_home')

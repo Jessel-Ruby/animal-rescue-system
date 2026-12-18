@@ -21,6 +21,7 @@ function AddDoseForm({ initialAnimal, onAdded }) {
   const [dateGiven, setDateGiven] = useState(today)
   const [message, setMessage] = useState('')
   const [error, setError] = useState('')
+  const [submitting, setSubmitting] = useState(false)
 
   useEffect(() => {
     let cancelled = false
@@ -80,6 +81,7 @@ function AddDoseForm({ initialAnimal, onAdded }) {
     e.preventDefault()
     setError('')
     setMessage('')
+    if (submitting) return
 
     const animalId = parseAnimalId(animalText)
     if (!animalId) return setError('Enter a valid animal ID, like 5 or ANM-0005.')
@@ -99,17 +101,24 @@ function AddDoseForm({ initialAnimal, onAdded }) {
     }
 
     // next_due_date is NOT sent. The database trigger calculates it.
-    const { data, error: iErr } = await supabase
-      .from('vaccination_records')
-      .insert({ animal_id: animalId, vaccine_id: Number(vaccineId), date_given: dateGiven })
-      .select('next_due_date')
-      .single()
-    if (iErr) return setError(iErr.message)
+    setSubmitting(true)
+    try {
+      const { data, error: iErr } = await supabase
+        .from('vaccination_records')
+        .insert({ animal_id: animalId, vaccine_id: Number(vaccineId), date_given: dateGiven })
+        .select('next_due_date')
+        .single()
+      if (iErr) return setError(iErr.message)
 
-    setMessage(`Dose saved for ${animal.name || formatAnimalId(animalId)}. Next due: ${data.next_due_date}`)
-    setAnimalText('')
-    setSelectedAnimal(null)
-    onAdded()
+      setMessage(`Dose saved for ${animal.name || formatAnimalId(animalId)}. Next due: ${data.next_due_date}`)
+      setAnimalText('')
+      setSelectedAnimal(null)
+      onAdded()
+    } catch (unexpectedError) {
+      setError(unexpectedError?.message || 'Unable to save vaccination dose.')
+    } finally {
+      setSubmitting(false)
+    }
   }
 
   return (
@@ -161,10 +170,10 @@ function AddDoseForm({ initialAnimal, onAdded }) {
       <ErrorMessage error={error} />
       {message && <p className="text-green-700 text-sm">{message}</p>}
       <button
-        disabled={isBlocked}
+        disabled={isBlocked || submitting}
         className="bg-emerald-700 text-white px-4 py-2 rounded disabled:opacity-50"
       >
-        Save dose
+        {submitting ? 'Saving...' : 'Save dose'}
       </button>
     </form>
   )
@@ -282,7 +291,8 @@ export default function Vaccinations() {
         )}
 
         {filteredDue.length > 0 && (
-          <table className="w-full text-sm">
+          <div className="overflow-x-auto">
+          <table className="w-full text-sm min-w-[600px]">
             <thead>
               <tr className="text-left border-b">
                 <th className="py-2">Animal</th>
@@ -307,6 +317,7 @@ export default function Vaccinations() {
               ))}
             </tbody>
           </table>
+          </div>
         )}
       </section>
 

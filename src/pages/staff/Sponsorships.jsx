@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { supabase } from '../../lib/supabaseClient'
 import { useAuth } from '../../context/useAuth'
 import { formatAnimalId } from '../../lib/ids'
+import ConfirmDialog from '../../../ConfirmDialog'
 
 const STATUS_STYLE = {
   pledged: 'bg-yellow-100 text-yellow-800',
@@ -15,11 +16,15 @@ export default function Sponsorships() {
   const [rows, setRows] = useState([])
   const [error, setError] = useState('')
   const [reload, setReload] = useState(0)
+  const [loading, setLoading] = useState(true)
+  const [actingId, setActingId] = useState(null)
+  const [pendingAction, setPendingAction] = useState(null)
 
   useEffect(() => {
     let cancelled = false
 
     async function load() {
+      setLoading(true)
       const { data, error } = await supabase
         .from('sponsorships')
         .select(
@@ -33,6 +38,7 @@ export default function Sponsorships() {
         setError('')
         setRows(data || [])
       }
+      setLoading(false)
     }
 
     load()
@@ -42,41 +48,59 @@ export default function Sponsorships() {
   }, [reload])
 
   async function confirmPledge(sponsorshipId) {
+    if (actingId) return
     setError('')
     if (!employee?.emp_id) {
       return setError('Staff employee record not found. Please log in again.')
     }
 
-    const { data, error } = await supabase
-      .from('sponsorships')
-      .update({ status: 'confirmed', confirmed_by: employee.emp_id })
-      .eq('sponsorship_id', sponsorshipId)
-      .select()
+    setActingId(sponsorshipId)
+    try {
+      const { data, error } = await supabase
+        .from('sponsorships')
+        .update({ status: 'confirmed', confirmed_by: employee.emp_id })
+        .eq('sponsorship_id', sponsorshipId)
+        .eq('status', 'pledged')
+        .select()
 
-    if (error) return setError(error.message)
-    if (!data || data.length === 0) {
-      return setError('Update was blocked. Are you logged in as staff?')
+      if (error) return setError(error.message)
+      if (!data || data.length === 0) {
+        return setError('This pledge is no longer pending or its update was blocked.')
+      }
+      setReload((n) => n + 1)
+    } finally {
+      setActingId(null)
     }
-    setReload((n) => n + 1)
   }
 
-  async function cancelPledge(sponsorshipId, sponsorName) {
-    if (!window.confirm(`Cancel sponsorship from ${sponsorName}?`)) {
-      return
-    }
+  async function cancelPledge(sponsorshipId) {
+    if (actingId) return
     setError('')
+    setActingId(sponsorshipId)
+    try {
+      const { data, error } = await supabase
+        .from('sponsorships')
+        .update({ status: 'cancelled' })
+        .eq('sponsorship_id', sponsorshipId)
+        .neq('status', 'cancelled')
+        .select()
 
-    const { data, error } = await supabase
-      .from('sponsorships')
-      .update({ status: 'cancelled' })
-      .eq('sponsorship_id', sponsorshipId)
-      .select()
-
-    if (error) return setError(error.message)
-    if (!data || data.length === 0) {
-      return setError('Update was blocked. Are you logged in as staff?')
+      if (error) return setError(error.message)
+      if (!data || data.length === 0) {
+        return setError('This pledge is already cancelled or its update was blocked.')
+      }
+      setReload((n) => n + 1)
+    } finally {
+      setActingId(null)
     }
-    setReload((n) => n + 1)
+  }
+
+  async function confirmPendingAction() {
+    if (!pendingAction) return
+    const action = pendingAction
+    setPendingAction(null)
+    if (action.type === 'confirm') await confirmPledge(action.sponsorshipId)
+    else await cancelPledge(action.sponsorshipId)
   }
 
   return (
@@ -88,7 +112,8 @@ export default function Sponsorships() {
       </p>
 
       {error && <p className="text-red-600 text-sm">{error}</p>}
-      {rows.length === 0 && !error && <p className="text-gray-500">No sponsorships yet.</p>}
+      {loading && <p className="text-gray-600">Loading sponsorships...</p>}
+      {!loading && rows.length === 0 && !error && <p className="text-gray-500">No sponsorships yet.</p>}
 
       <div className="grid gap-4">
         {rows.map((s) => (
@@ -117,7 +142,8 @@ export default function Sponsorships() {
             <div className="flex gap-2">
               {s.status === 'pledged' && (
                 <button
-                  onClick={() => confirmPledge(s.sponsorship_id)}
+                  onClick={() => setPendingAction({ type: 'confirm', sponsorshipId: s.sponsorship_id })}
+                  disabled={Boolean(actingId)}
                   className="bg-emerald-700 text-white px-3 py-1.5 rounded text-sm"
                 >
                   Confirm
@@ -125,7 +151,12 @@ export default function Sponsorships() {
               )}
               {s.status !== 'cancelled' && (
                 <button
-                  onClick={() => cancelPledge(s.sponsorship_id, s.sponsor_name)}
+                  onClick={() => setPendingAction({
+                    type: 'cancel',
+                    sponsorshipId: s.sponsorship_id,
+                    sponsorName: s.sponsor_name,
+                  })}
+                  disabled={Boolean(actingId)}
                   className="bg-red-600 text-white px-3 py-1.5 rounded text-sm"
                 >
                   Cancel
@@ -135,6 +166,20 @@ export default function Sponsorships() {
           </div>
         ))}
       </div>
+      <ConfirmDialog
+        open={Boolean(pendingAction)}
+        title={pendingAction?.type === 'cancel' ? 'Cancel sponsorship?' : 'Confirm sponsorship?'}
+        message={
+          pendingAction
+            ? pendingAction.type === 'cancel'
+              ? `Cancel the sponsorship from ${pendingAction.sponsorName}?`
+              : 'Confirm that this sponsorship payment has arrived?'
+            : ''
+        }
+        confirmLabel={pendingAction?.type === 'cancel' ? 'Cancel sponsorship' : 'Confirm sponsorship'}
+        onConfirm={confirmPendingAction}
+        onCancel={() => setPendingAction(null)}
+      />
     </div>
   )
 }

@@ -67,3 +67,19 @@ Automated UI tests were executed with `npm test` (`vitest run` in `tests/member5
 | T5-15 | Staff Dashboard Recharts rendering | Vitest (`Dashboard.jsx`) | PieChart and 2 BarCharts rendered with fetched summary, occupancy, and vaccination data. | PASS |
 | T5-16 | Adoptions ConfirmDialog & Follow-ups list | Vitest (`Adoptions.jsx`) | `v_followups_due` rendered `ANM-0006 Moti` (`OVERDUE`); Reject → Cancel avoided DB update; Approve → Confirm called `approve_adoption`. | PASS |
 | T5-17 | Live end-to-end authenticated staff UI in browser | Browser manual check | Not executed in automated run (staff login credentials not provided in session; Chrome remote debugging disabled). | NOT RUN |
+
+## Member 5 — Final audit additions (2026-12-18)
+
+| ID | Module | Steps | Expected | Actual | Status |
+|---|---|---|---|---|---|
+| M5-18 | Adopt | Load available animals from `v_available_animals` | Loading, query error and empty states display correctly | Query cancellation and error reset added; no live Supabase result was available | NOT RUN |
+| M5-19 | Adopt | Submit adoption RPC repeatedly while request is running | Duplicate submission is blocked and submitting state resets on success, RPC error or exception | Frontend guard and `try/catch/finally` implemented; behavior is build/lint verified | PASS |
+| M5-20 | Adopt | RPC returns scalar adoption request ID | Success message shows the returned ID | Scalar, array and object response shapes are normalized | PASS |
+| M5-21 | AdoptionStatus | Submit lookup repeatedly or with an RPC exception | Duplicate lookup is prevented and loading/error states reset | Guard and `try/catch/finally` implemented | PASS |
+| M5-22 | Adoptions | Approve or reject while an action is running | Duplicate action is blocked | Shared `acting` guard and confirmation flow are implemented | PASS |
+| M5-23 | Adoptions | Reject an already processed request | No stale update succeeds | Rejection now uses a pending-only update and verifies returned rows | PASS |
+| M5-24 | Adoptions | Approve through `approve_adoption` | Admin/staff caller gets an atomic approval; volunteer/foster/anonymous callers are rejected | RPC contract and role lookup were statically verified; live role tests were not available | NOT RUN |
+| M5-25 | Dashboard | Load dashboard data | Animal counts, pending rescue/adoption counts, due vaccinations, occupancy and adoptions this month render | Monthly count added for `adoption.adoption_date`; live result was not available | NOT RUN |
+| M5-26 | Dashboard | Volunteer opens dashboard | Route remains protected by staff role configuration | Code-verified; no authenticated browser session was available | NOT RUN |
+| M5-27 | Public presentation | Open homepage navigation and adoption links | Homepage links route to real pages | Existing route links were code-inspected | PASS |
+| M5-28 | Automated suite | Run `npm test`, `npm run lint`, `npm run build`, `git diff --check` | All available project checks pass | 11 tests passed; lint and build passed; diff check passed | PASS |

@@ -57,15 +57,27 @@ export default function Adopt() {
   const searchQuery = searchParams.get('q') ?? ''
 
   useEffect(() => {
-    supabase
-      .from('v_available_animals')
-      .select('animal_id, name, species, breed, sex, photo_url, current_status')
-      .order('animal_id')
-      .then(({ data, error }) => {
-        if (error) setError(error.message)
-        else setAnimals(data ?? [])
-        setLoading(false)
-      })
+    let cancelled = false
+
+    async function loadAnimals() {
+      const { data, error } = await supabase
+        .from('v_available_animals')
+        .select('animal_id, name, species, breed, sex, photo_url, current_status')
+        .order('animal_id')
+
+      if (cancelled) return
+      if (error) setError(error.message)
+      else {
+        setError('')
+        setAnimals(data ?? [])
+      }
+      setLoading(false)
+    }
+
+    loadAnimals()
+    return () => {
+      cancelled = true
+    }
   }, [])
 
   const speciesOptions = useMemo(() => {
@@ -122,26 +134,36 @@ export default function Adopt() {
     }
 
     setSubmitting(true)
-    const { data, error } = await supabase.rpc('submit_adoption_request', {
-      p_name: name.trim(),
-      p_phone: phone,
-      p_animal_id: selected.animal_id,
-    })
-    setSubmitting(false)
+    try {
+      const { data, error } = await supabase.rpc('submit_adoption_request', {
+        p_name: name.trim(),
+        p_phone: phone,
+        p_animal_id: selected.animal_id,
+      })
 
-    if (error) {
-      setFormError(error.message)
-      return
+      if (error) {
+        setFormError(error.message)
+        return
+      }
+
+      const applicationId = Array.isArray(data)
+        ? data[0]?.adoption_req_id ?? data[0]?.application_id ?? data[0]
+        : data?.adoption_req_id ?? data?.application_id ?? data
+
+      if (!applicationId) {
+        setFormError('Application was submitted, but no Application ID was returned.')
+        return
+      }
+
+      setMessage(`Application submitted successfully! Application ID: ${applicationId}`)
+      setName('')
+      setPhone('')
+      setSelected(null)
+    } catch (unexpectedError) {
+      setFormError(unexpectedError?.message || 'Unable to submit adoption application.')
+    } finally {
+      setSubmitting(false)
     }
-
-    const applicationId = Array.isArray(data)
-      ? data[0]?.application_id
-      : data?.application_id ?? data
-
-    setMessage(`Application submitted successfully! Application ID: ${applicationId}`)
-    setName('')
-    setPhone('')
-    setSelected(null)
   }
 
   if (loading) return <p className="p-6">Loading animals…</p>

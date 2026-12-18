@@ -22,6 +22,8 @@ export default function Medical() {
   const [treatment, setTreatment] = useState('')
   const [error, setError] = useState('')
   const [message, setMessage] = useState('')
+  const [submitting, setSubmitting] = useState(false)
+  const [finding, setFinding] = useState(false)
 
   useEffect(() => {
     let cancelled = false
@@ -109,20 +111,28 @@ export default function Medical() {
     setMessage('')
     setAnimal(null)
     setRecords([])
+    if (finding) return
 
     const id = parseAnimalId(animalText)
     if (!id) return setError('Enter a valid animal ID, like 5 or ANM-0005.')
 
-    const { data, error } = await supabase
-      .from('animals')
-      .select('animal_id, name, species, current_status')
-      .eq('animal_id', id)
-      .maybeSingle()
-    if (error) return setError(error.message)
-    if (!data) return setError(`No animal found with ID ${formatAnimalId(id)}.`)
+    setFinding(true)
+    try {
+      const { data, error } = await supabase
+        .from('animals')
+        .select('animal_id, name, species, current_status')
+        .eq('animal_id', id)
+        .maybeSingle()
+      if (error) return setError(error.message)
+      if (!data) return setError(`No animal found with ID ${formatAnimalId(id)}.`)
 
-    setAnimal(data)
-    loadRecords(id)
+      setAnimal(data)
+      await loadRecords(id)
+    } catch (unexpectedError) {
+      setError(unexpectedError?.message || 'Unable to find animal.')
+    } finally {
+      setFinding(false)
+    }
   }
 
   const isBlocked = animal ? BLOCKED_STATUSES.includes(animal.current_status) : false
@@ -131,6 +141,7 @@ export default function Medical() {
     e.preventDefault()
     setError('')
     setMessage('')
+    if (submitting) return
 
     if (!animal) return
     if (isBlocked) {
@@ -138,19 +149,26 @@ export default function Medical() {
     }
     if (!diagnosis.trim()) return setError('Diagnosis is required.')
 
-    const { error } = await supabase.from('medical_records').insert({
-      animal_id: animal.animal_id,
-      vet_id: vetId ? Number(vetId) : null,
-      record_date: recordDate,
-      diagnosis: diagnosis.trim(),
-      treatment: treatment.trim() || null,
-    })
-    if (error) return setError(error.message)
+    setSubmitting(true)
+    try {
+      const { error } = await supabase.from('medical_records').insert({
+        animal_id: animal.animal_id,
+        vet_id: vetId ? Number(vetId) : null,
+        record_date: recordDate,
+        diagnosis: diagnosis.trim(),
+        treatment: treatment.trim() || null,
+      })
+      if (error) return setError(error.message)
 
-    setMessage('Medical record saved.')
-    setDiagnosis('')
-    setTreatment('')
-    loadRecords(animal.animal_id)
+      setMessage('Medical record saved.')
+      setDiagnosis('')
+      setTreatment('')
+      await loadRecords(animal.animal_id)
+    } catch (unexpectedError) {
+      setError(unexpectedError?.message || 'Unable to save medical record.')
+    } finally {
+      setSubmitting(false)
+    }
   }
 
   return (
@@ -165,7 +183,9 @@ export default function Medical() {
           onChange={(e) => setAnimalText(e.target.value)}
           required
         />
-        <button className="bg-emerald-700 text-white px-4 rounded">Find animal</button>
+        <button disabled={finding} className="bg-emerald-700 text-white px-4 rounded disabled:opacity-50">
+          {finding ? 'Finding...' : 'Find animal'}
+        </button>
       </form>
 
       <ErrorMessage error={error} />
@@ -179,7 +199,8 @@ export default function Medical() {
             </h2>
             {records.length === 0 && <p className="text-gray-600">No medical records yet.</p>}
             {records.length > 0 && (
-              <table className="w-full text-sm">
+              <div className="overflow-x-auto">
+              <table className="w-full text-sm min-w-[600px]">
                 <thead>
                   <tr className="text-left border-b">
                     <th className="py-2">Date</th>
@@ -199,6 +220,7 @@ export default function Medical() {
                   ))}
                 </tbody>
               </table>
+              </div>
             )}
           </section>
 
@@ -245,10 +267,10 @@ export default function Medical() {
               disabled={isBlocked}
             />
             <button
-              disabled={isBlocked}
+              disabled={isBlocked || submitting}
               className="bg-emerald-700 text-white px-4 py-2 rounded disabled:opacity-50"
             >
-              Save record
+              {submitting ? 'Saving...' : 'Save record'}
             </button>
           </form>
         </>

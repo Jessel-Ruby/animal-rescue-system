@@ -103,7 +103,7 @@ BEGIN
   INSERT INTO adopter (name, phone)
   VALUES (trim(p_name), p_phone)
   ON CONFLICT (phone)
-  DO UPDATE SET name = EXCLUDED.name
+  DO UPDATE SET name = coalesce(adopter.name, EXCLUDED.name)
   RETURNING adopter_id INTO v_adopter;
 
   BEGIN

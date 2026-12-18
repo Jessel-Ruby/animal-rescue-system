@@ -8,6 +8,7 @@ VALUES (
 )
 ON CONFLICT (id) DO NOTHING;
 
+DROP POLICY IF EXISTS "public upload rescue photos" ON storage.objects;
 CREATE POLICY "public upload rescue photos" ON storage.objects
   FOR INSERT TO anon, authenticated
   WITH CHECK (bucket_id = 'rescue-photos');

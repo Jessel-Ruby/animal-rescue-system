@@ -7,6 +7,31 @@ import { supabase } from '../lib/supabaseClient'
 import { formatAnimalId } from '../lib/ids'
 import { siteInfo } from '../content/siteInfo'
 
+function AlumniPhoto({ src, name, animalId }) {
+  const [failed, setFailed] = useState(false)
+
+  if (!src || failed) {
+    return (
+      <div
+        role="img"
+        aria-label={name ? `No photo available for ${name}` : `No photo available for ${formatAnimalId(animalId)}`}
+        className="w-full h-44 bg-gray-100 flex items-center justify-center text-xs text-gray-500"
+      >
+        No photo available
+      </div>
+    )
+  }
+
+  return (
+    <img
+      src={src}
+      alt={name || formatAnimalId(animalId)}
+      onError={() => setFailed(true)}
+      className="w-full h-44 object-cover"
+    />
+  )
+}
+
 export default function Alumni() {
   const [rows, setRows] = useState([])
   const [loading, setLoading] = useState(true)
@@ -53,17 +78,7 @@ export default function Alumni() {
         <div className="grid gap-4 sm:grid-cols-2 md:grid-cols-3">
           {rows.map((a) => (
             <article key={a.animal_id} className="bg-white rounded shadow overflow-hidden flex flex-col">
-              {a.photo_url ? (
-                <img
-                  src={a.photo_url}
-                  alt={a.name || formatAnimalId(a.animal_id)}
-                  className="w-full h-44 object-cover"
-                />
-              ) : (
-                <div className="w-full h-44 bg-gray-100 flex items-center justify-center text-xs text-gray-500">
-                  No photo available
-                </div>
-              )}
+              <AlumniPhoto src={a.photo_url} name={a.name} animalId={a.animal_id} />
               <div className="p-4 space-y-1">
                 <p className="font-mono text-xs text-emerald-700 font-semibold">
                   {formatAnimalId(a.animal_id)}

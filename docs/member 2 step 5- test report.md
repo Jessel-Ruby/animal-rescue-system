@@ -69,3 +69,7 @@ The duplicate sample records were cleaned up, and the remaining vaccination reco
 The documentation updates for Step 5 were completed.
 
 **Step 5 status: Completed.**
+
+## 6. Member 2 Remaining Verification Status
+
+The implementation and static documentation checks are complete. Live SQL execution and authenticated role testing remain NOT RUN because this workspace does not establish a safe Supabase test target or credentials.
